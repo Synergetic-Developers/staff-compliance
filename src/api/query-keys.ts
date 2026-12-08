@@ -14,4 +14,8 @@ export const queryKeys = {
   users: {
     all: ["users"] as const,
   },
+  overview: {
+    detail: (params: { week?: string; divisionId?: string; departmentId?: string }) =>
+      ["overview", params] as const,
+  },
 } as const;

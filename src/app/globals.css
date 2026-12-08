@@ -41,6 +41,20 @@
     --color-info-bg: #e1f3fe;
     --color-info-fg: #1f6c9f;
     --color-surface: #ffffff;
+    /* Overview pages (Figma) */
+    --color-body: #43423d;
+    --color-line: #eaeaea;
+    --color-head: #e3f1cd;
+    --color-low: #c0504d;
+    --color-delta: #0f6431;
+    --color-chip: #ebebe8;
+    --color-title-icon: #90c838;
+    --color-bar-high: #8bbe9d;
+    --color-bar-ok: #c9e1d1;
+    --color-bar-low: #eaa5a3;
+    --color-avatar-bg: #ebf5ee;
+    --color-avatar-fg: #004a1c;
+    --color-subtle: #f7f6f3;
   }
 
   .dark {
@@ -80,6 +94,19 @@
     --color-info-bg: #11283a;
     --color-info-fg: #6bb6e6;
     --color-surface: #1a1a18;
+    --color-body: #c4c3bd;
+    --color-line: #2e2e2b;
+    --color-head: #1f2a14;
+    --color-low: #f0877f;
+    --color-delta: #6fd29a;
+    --color-chip: #2a2a27;
+    --color-title-icon: #90c838;
+    --color-bar-high: #3f7a56;
+    --color-bar-ok: #2c4a38;
+    --color-bar-low: #7a3b39;
+    --color-avatar-bg: #14301e;
+    --color-avatar-fg: #7fd6a0;
+    --color-subtle: #161614;
   }
 
   * {
@@ -126,6 +153,20 @@
     border-color: var(--color-brand);
   }
 }
+
+/* The theme toggle shows one icon: the moon in light mode, the sun in dark. Both stay in the DOM so
+   server and client markup match; CSS slides the current one into the window. */
+.theme-icon-window { position: relative; display: block; overflow: hidden; }
+.theme-icon {
+  position: absolute;
+  inset: 0;
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), opacity 280ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.theme-icon-moon { transform: translateY(0); opacity: 1; }
+.theme-icon-sun { transform: translateY(-100%); opacity: 0; }
+.dark .theme-icon-moon { transform: translateY(100%); opacity: 0; }
+.dark .theme-icon-sun { transform: translateY(0); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .theme-icon { transition: none; } }
 
 /* iOS Safari zooms when a focused field's font size is under 16px. */
 @media (max-width: 767px), (pointer: coarse) {

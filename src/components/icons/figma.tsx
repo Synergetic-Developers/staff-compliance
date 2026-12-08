@@ -1,0 +1,132 @@
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+// Icon glyphs copied from the Figma file's assets (Time Tracking Dashboards). Paths and stroke
+// widths are exact; colours are currentColor so they follow the theme. Each glyph is centred in
+// the box Figma places it in.
+
+interface IconProps {
+  className?: string;
+}
+
+function Glyph({ box, w, h, className, children }: IconProps & { box: number; w: number; h: number; children: ReactNode }) {
+  return (
+    <span aria-hidden className={cn("flex shrink-0 items-center justify-center", className)} style={{ width: box, height: box }}>
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} fill="none" overflow="visible">
+        {children}
+      </svg>
+    </span>
+  );
+}
+
+const STROKE = { stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+export const ChevronRightSm = ({ className }: IconProps) => (
+  <Glyph box={12} w={12} h={12} className={className}>
+    <path d="M4.5 3L7.5 6L4.5 9" strokeWidth="1.25" {...STROKE} />
+  </Glyph>
+);
+
+export const ChevronsUpDownSm = ({ className }: IconProps) => (
+  <Glyph box={14} w={6.75} h={9.375} className={className}>
+    <path d="M0.75 3.375L3.375 0.75L6 3.375" strokeWidth="1.5" {...STROKE} />
+    <path d="M0.75 6L3.375 8.625L6 6" strokeWidth="1.5" {...STROKE} />
+  </Glyph>
+);
+
+export const ChevronsUpDown = ({ className }: IconProps) => (
+  <Glyph box={16} w={7.5} h={10.5} className={className}>
+    <path d="M0.75 3.75L3.75 0.75L6.75 3.75" strokeWidth="1.5" {...STROKE} />
+    <path d="M0.75 6.75L3.75 9.75L6.75 6.75" strokeWidth="1.5" {...STROKE} />
+  </Glyph>
+);
+
+export const Calendar = ({ className }: IconProps) => (
+  <Glyph box={16} w={16} h={16} className={className}>
+    <path d="M4.5 3H11.5C12.8807 3 14 4.11929 14 5.5V11.5C14 12.8807 12.8807 14 11.5 14H4.5C3.11929 14 2 12.8807 2 11.5V5.5C2 4.11929 3.11929 3 4.5 3Z" strokeWidth="1.25" stroke="currentColor" />
+    <path d="M2 6.5H14M5.5 1.75V4.25M10.5 1.75V4.25" strokeWidth="1.25" strokeLinecap="round" stroke="currentColor" />
+  </Glyph>
+);
+
+export const ChevronDown = ({ className }: IconProps) => (
+  <Glyph box={14} w={14} h={14} className={className}>
+    <path d="M3.5 5.5L7 9L10.5 5.5" strokeWidth="1.25" {...STROKE} />
+  </Glyph>
+);
+
+export const ChevronLeft = ({ className }: IconProps) => (
+  <Glyph box={16} w={16} h={16} className={className}>
+    <path d="M10 4L6 8L10 12" strokeWidth="1.5" {...STROKE} />
+  </Glyph>
+);
+
+export const ChevronRight = ({ className }: IconProps) => (
+  <Glyph box={16} w={16} h={16} className={className}>
+    <path d="M6 4L10 8L6 12" strokeWidth="1.5" {...STROKE} />
+  </Glyph>
+);
+
+export const Building = ({ className }: IconProps) => (
+  <Glyph box={26} w={24.6667} h={24.6667} className={className}>
+    <g strokeWidth="3" {...STROKE}>
+      <path d="M5.83333 23.1667V3.66667C5.83333 3.09203 6.06161 2.54093 6.46794 2.1346C6.87426 1.72827 7.42536 1.5 8 1.5H16.6667C17.2413 1.5 17.7924 1.72827 18.1987 2.1346C18.6051 2.54093 18.8333 3.09203 18.8333 3.66667V23.1667H5.83333Z" />
+      <path d="M5.83333 12.3333H3.66667C3.09203 12.3333 2.54093 12.5616 2.1346 12.9679C1.72827 13.3743 1.5 13.9254 1.5 14.5V21C1.5 21.5746 1.72827 22.1257 2.1346 22.5321C2.54093 22.9384 3.09203 23.1667 3.66667 23.1667H5.83333" />
+      <path d="M18.8333 9.08333H21C21.5746 9.08333 22.1257 9.31161 22.5321 9.71794C22.9384 10.1243 23.1667 10.6754 23.1667 11.25V21C23.1667 21.5746 22.9384 22.1257 22.5321 22.5321C22.1257 22.9384 21.5746 23.1667 21 23.1667H18.8333" />
+      <path d="M10.1667 5.83333H14.5M10.1667 10.1667H14.5M10.1667 14.5H14.5M10.1667 18.8333H14.5" />
+    </g>
+  </Glyph>
+);
+
+export const Layers = ({ className }: IconProps) => (
+  <Glyph box={26} w={24.685} h={24.6566} className={className}>
+    <g strokeWidth="3" {...STROKE}>
+      <path d="M13.2329 1.69539C12.9506 1.56663 12.644 1.5 12.3337 1.5C12.0234 1.5 11.7168 1.56663 11.4345 1.69539L2.15037 5.92039C1.95813 6.00515 1.79469 6.14399 1.67994 6.31998C1.5652 6.49598 1.50411 6.70154 1.50411 6.91164C1.50411 7.12173 1.5652 7.3273 1.67994 7.50329C1.79469 7.67929 1.95813 7.81812 2.15037 7.90289L11.4454 12.1387C11.7276 12.2675 12.0343 12.3341 12.3445 12.3341C12.6548 12.3341 12.9614 12.2675 13.2437 12.1387L22.5387 7.91372C22.7309 7.82896 22.8944 7.69012 23.0091 7.51413C23.1239 7.33813 23.185 7.13257 23.185 6.92247C23.185 6.71237 23.1239 6.50681 23.0091 6.33081C22.8944 6.15482 22.7309 6.01598 22.5387 5.93122L13.2329 1.69539Z" />
+      <path d="M23.167 18.4546L13.2329 22.9612C12.9506 23.09 12.644 23.1566 12.3337 23.1566C12.0234 23.1566 11.7168 23.09 11.4345 22.9612L1.50037 18.4546" />
+      <path d="M23.167 13.0379L13.2329 17.5446C12.9506 17.6733 12.644 17.7399 12.3337 17.7399C12.0234 17.7399 11.7168 17.6733 11.4345 17.5446L1.50037 13.0379" />
+    </g>
+  </Glyph>
+);
+
+export const UsersLarge = ({ className }: IconProps) => (
+  <Glyph box={26} w={24.6667} h={22.5} className={className}>
+    <g strokeWidth="3" {...STROKE}>
+      <path d="M16.6667 21V18.8333C16.6667 17.6841 16.2101 16.5819 15.3975 15.7692C14.5848 14.9565 13.4826 14.5 12.3333 14.5H5.83333C4.68406 14.5 3.58186 14.9565 2.7692 15.7692C1.95655 16.5819 1.5 17.6841 1.5 18.8333V21" />
+      <path d="M13.4167 5.83333C13.4167 8.22657 11.4766 10.1667 9.08333 10.1667C6.6901 10.1667 4.75 8.22657 4.75 5.83333C4.75 3.4401 6.6901 1.5 9.08333 1.5C11.4766 1.5 13.4167 3.4401 13.4167 5.83333Z" />
+      <path d="M23.1667 21V18.8333C23.1659 17.8732 22.8464 16.9405 22.2581 16.1817C21.6699 15.4228 20.8463 14.8809 19.9167 14.6408" />
+      <path d="M16.6667 1.64083C17.5988 1.87949 18.425 2.42159 19.0149 3.18167C19.6049 3.94175 19.9252 4.87657 19.9252 5.83875C19.9252 6.80093 19.6049 7.73575 19.0149 8.49583C18.425 9.25591 17.5988 9.79801 16.6667 10.0367" />
+    </g>
+  </Glyph>
+);
+
+export const UsersSmall = ({ className }: IconProps) => (
+  <Glyph box={14} w={12.8333} h={11.6667} className={className}>
+    <g strokeWidth="1.16667" {...STROKE}>
+      <path d="M8.75 11.0833V9.91667C8.75 9.29783 8.50417 8.70434 8.06658 8.26675C7.629 7.82917 7.0355 7.58333 6.41667 7.58333H2.91667C2.29783 7.58333 1.70434 7.82917 1.26675 8.26675C0.829166 8.70434 0.583333 9.29783 0.583333 9.91667V11.0833" />
+      <path d="M7 2.91667C7 4.20533 5.95533 5.25 4.66667 5.25C3.378 5.25 2.33333 4.20533 2.33333 2.91667C2.33333 1.628 3.378 0.583333 4.66667 0.583333C5.95533 0.583333 7 1.628 7 2.91667Z" />
+      <path d="M12.25 11.0833V9.91667C12.2496 9.39967 12.0775 8.89745 11.7608 8.48885C11.4441 8.08025 11.0006 7.78841 10.5 7.65917" />
+      <path d="M8.75 0.659167C9.25191 0.787676 9.69677 1.07958 10.0145 1.48885C10.3321 1.89812 10.5046 2.40148 10.5046 2.91958C10.5046 3.43768 10.3321 3.94105 10.0145 4.35032C9.69677 4.75959 9.25191 5.05149 8.75 5.18" />
+    </g>
+  </Glyph>
+);
+
+export const BarChart = ({ className }: IconProps) => (
+  <Glyph box={14} w={14} h={14} className={className}>
+    <g fill="currentColor">
+      <path d="M2.625 7H0.875C0.391751 7 0 7.39175 0 7.875V13.125C0 13.6082 0.391751 14 0.875 14H2.625C3.10825 14 3.5 13.6082 3.5 13.125V7.875C3.5 7.39175 3.10825 7 2.625 7Z" />
+      <path d="M7.875 0H6.125C5.64175 0 5.25 0.391751 5.25 0.875V13.125C5.25 13.6082 5.64175 14 6.125 14H7.875C8.35825 14 8.75 13.6082 8.75 13.125V0.875C8.75 0.391751 8.35825 0 7.875 0Z" />
+      <path d="M13.125 3.5H11.375C10.8918 3.5 10.5 3.89175 10.5 4.375V13.125C10.5 13.6082 10.8918 14 11.375 14H13.125C13.6082 14 14 13.6082 14 13.125V4.375C14 3.89175 13.6082 3.5 13.125 3.5Z" />
+    </g>
+  </Glyph>
+);
+
+export const ShieldCheck = ({ className }: IconProps) => (
+  <Glyph box={14} w={11.6} h={14} className={className}>
+    <path d="M5.40455 0.0787993C5.66818 -0.0262664 5.93182 -0.0262664 6.19546 0.0787993L10.9409 1.89118C11.3803 2.06629 11.6 2.39024 11.6 2.86304V6.22514C11.6 9.63978 9.35909 12.3977 6.24818 13.8949C5.94939 14.035 5.65061 14.035 5.35182 13.8949C2.24091 12.3977 0 9.63978 0 6.22514V2.86304C0 2.39024 0.219697 2.06629 0.659091 1.89118L5.40455 0.0787993ZM4.40273 8.82552C4.64879 9.07067 4.89485 9.07067 5.14091 8.82552L8.80546 5.17448C9.05152 4.92933 9.05152 4.68418 8.80546 4.43902L8.38364 4.01876C8.13758 3.77361 7.89152 3.77361 7.64545 4.01876L4.77182 6.8818L3.42727 5.54221C3.18121 5.29706 2.93515 5.29706 2.68909 5.54221L2.26727 5.96248C2.02121 6.20763 2.02121 6.45278 2.26727 6.69794L4.40273 8.82552Z" fillRule="evenodd" clipRule="evenodd" fill="currentColor" />
+  </Glyph>
+);
+
+export const DeltaArrow = ({ className }: IconProps) => (
+  <Glyph box={8} w={8} h={8} className={className}>
+    <path d="M4 0L8 7H0L4 0Z" fill="currentColor" />
+  </Glyph>
+);
