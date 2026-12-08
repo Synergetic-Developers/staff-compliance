@@ -1,4 +1,5 @@
-import { createPool, type Pool } from "mysql2";
+// Better Auth's Kysely MySQL dialect needs the promise pool, not the callback one.
+import { createPool, type Pool } from "mysql2/promise";
 import { getMysqlConnectionConfig } from "./config";
 
 const globalForMysqlPool = globalThis as unknown as {
