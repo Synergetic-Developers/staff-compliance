@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/db/knex";
+import { fetchOrgUnits } from "@/db/org";
 import { requireSession } from "@/lib/auth-server";
 import {
   expandRoleGrants,
@@ -75,28 +76,18 @@ export async function PATCH(
     return NextResponse.json({ message: scopeError }, { status: 400 });
   }
 
-  if (divisionIds.length > 0) {
-    const found = await db("divisions")
-      .whereIn("id", divisionIds)
-      .select<{ id: string }[]>("id");
-    if (found.length !== divisionIds.length) {
-      return NextResponse.json(
-        { message: "One or more selected divisions do not exist." },
-        { status: 400 },
-      );
-    }
+  const orgUnits = await fetchOrgUnits(db);
+  if (!divisionIds.every((unitId) => orgUnits.divisions.some((d) => d.id === unitId))) {
+    return NextResponse.json(
+      { message: "One or more selected divisions do not exist." },
+      { status: 400 },
+    );
   }
-
-  if (departmentIds.length > 0) {
-    const found = await db("departments")
-      .whereIn("id", departmentIds)
-      .select<{ id: string }[]>("id");
-    if (found.length !== departmentIds.length) {
-      return NextResponse.json(
-        { message: "One or more selected departments do not exist." },
-        { status: 400 },
-      );
-    }
+  if (!departmentIds.every((unitId) => orgUnits.departments.some((d) => d.id === unitId))) {
+    return NextResponse.json(
+      { message: "One or more selected departments do not exist." },
+      { status: 400 },
+    );
   }
 
   const desiredGrants = expandRoleGrants(roles, divisionIds, departmentIds);

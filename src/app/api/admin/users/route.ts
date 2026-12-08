@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { db } from "@/db/knex";
+import { fetchOrgUnits } from "@/db/org";
 import { auth, type OrgRef } from "@/lib/auth";
 import { requireSession } from "@/lib/auth-server";
 import {
@@ -40,10 +41,9 @@ export async function GET() {
     .orderBy("u.createdAt", "desc");
 
   const userIds = users.map((u) => u.id);
-  const roleRows = userIds.length
+  const org = await fetchOrgUnits(db);
+  const grantRows = userIds.length
     ? await db("user_roles as ur")
-        .leftJoin("divisions as div", "div.id", "ur.divisionId")
-        .leftJoin("departments as dept", "dept.id", "ur.departmentId")
         .whereIn("ur.userId", userIds)
         .whereNull("ur.revokedAt")
         .orderBy("ur.grantedAt")
@@ -51,18 +51,14 @@ export async function GET() {
           userId: string;
           role: AppRole;
           divisionId: string | null;
-          divisionName: string | null;
           departmentId: string | null;
-          departmentName: string | null;
-        }[]>(
-          "ur.userId",
-          "ur.role",
-          "ur.divisionId",
-          "div.name as divisionName",
-          "ur.departmentId",
-          "dept.name as departmentName",
-        )
+        }[]>("ur.userId", "ur.role", "ur.divisionId", "ur.departmentId")
     : [];
+  const roleRows = grantRows.map((row) => ({
+    ...row,
+    divisionName: org.divisions.find((d) => d.id === row.divisionId)?.name ?? null,
+    departmentName: org.departments.find((d) => d.id === row.departmentId)?.name ?? null,
+  }));
 
   return NextResponse.json(
     users.map((user) => {
@@ -160,28 +156,18 @@ export async function POST(request: Request) {
     );
   }
 
-  if (divisionIds.length > 0) {
-    const found = await db("divisions")
-      .whereIn("id", divisionIds)
-      .select<{ id: string }[]>("id");
-    if (found.length !== divisionIds.length) {
-      return NextResponse.json(
-        { message: "One or more selected divisions do not exist." },
-        { status: 400 },
-      );
-    }
+  const orgUnits = await fetchOrgUnits(db);
+  if (!divisionIds.every((id) => orgUnits.divisions.some((d) => d.id === id))) {
+    return NextResponse.json(
+      { message: "One or more selected divisions do not exist." },
+      { status: 400 },
+    );
   }
-
-  if (departmentIds.length > 0) {
-    const found = await db("departments")
-      .whereIn("id", departmentIds)
-      .select<{ id: string }[]>("id");
-    if (found.length !== departmentIds.length) {
-      return NextResponse.json(
-        { message: "One or more selected departments do not exist." },
-        { status: 400 },
-      );
-    }
+  if (!departmentIds.every((id) => orgUnits.departments.some((d) => d.id === id))) {
+    return NextResponse.json(
+      { message: "One or more selected departments do not exist." },
+      { status: 400 },
+    );
   }
 
   const existing = await db("user").where({ email }).first("id");

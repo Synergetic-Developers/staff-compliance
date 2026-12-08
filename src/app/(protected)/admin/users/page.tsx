@@ -5,7 +5,6 @@ import { getDepartments, getDivisions } from "@/api/org";
 import { queryKeys } from "@/api/query-keys";
 import { getAdminUsers } from "@/api/users";
 import { CreateUserForm } from "@/components/admin/CreateUserForm";
-import { OrgUnitForms } from "@/components/admin/OrgUnitForms";
 import { UsersListCard } from "@/components/admin/UsersListCard";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { LoadingState } from "@/components/shared/LoadingState";
@@ -45,8 +44,8 @@ function AdminUsersContent() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Users & organizational units"
-        description="Manage divisions, departments, user roles, and forced password resets."
+        title="Users & roles"
+        description="Manage user roles and forced password resets. Divisions and departments come from Kimai teams."
       />
 
       {isLoading ? (
@@ -57,7 +56,6 @@ function AdminUsersContent() {
         </p>
       ) : (
         <div className="space-y-6">
-          <OrgUnitForms divisions={divisions} />
           <CreateUserForm divisions={divisions} departments={departments} />
           <UsersListCard users={users} />
         </div>

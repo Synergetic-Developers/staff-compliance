@@ -5,6 +5,7 @@ import { admin, customSession } from "better-auth/plugins";
 import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import { db } from "@/db/knex";
 import { mysqlPool } from "@/db/mysql-pool";
+import { fetchOrgUnits } from "@/db/org";
 import { sendPasswordResetMail } from "@/lib/mail";
 import { passwordResetEmailHtml } from "@/lib/reset-email";
 import { parseRoleList, type AppRole } from "@/lib/roles";
@@ -129,41 +130,37 @@ export const auth = betterAuth({
   plugins: [
     ...authOptions.plugins,
     customSession(async ({ user, session }) => {
-      const [profile, roleRows] = await Promise.all([
+      // Org units live in Kimai; role grants and profiles store their team ids.
+      const [profile, grantRows, org] = await Promise.all([
         db("staff_profiles as sp")
-          .leftJoin("divisions as div", "div.id", "sp.divisionId")
-          .leftJoin("departments as dept", "dept.id", "sp.departmentId")
           .where("sp.userId", user.id)
           .first<{
             status: "active" | "deactivated";
             mustResetPassword: boolean | number;
             divisionId: string | null;
-            divisionName: string | null;
             departmentId: string | null;
-            departmentName: string | null;
-          }>(
-            "sp.status",
-            "sp.mustResetPassword",
-            "sp.divisionId",
-            "div.name as divisionName",
-            "sp.departmentId",
-            "dept.name as departmentName",
-          ),
+          }>("sp.status", "sp.mustResetPassword", "sp.divisionId", "sp.departmentId"),
         db("user_roles as ur")
-          .leftJoin("divisions as div", "div.id", "ur.divisionId")
-          .leftJoin("departments as dept", "dept.id", "ur.departmentId")
           .where("ur.userId", user.id)
           .whereNull("ur.revokedAt")
           .orderBy("ur.grantedAt")
-          .select<UserRoleScope[]>(
+          .select<Pick<UserRoleScope, "id" | "role" | "divisionId" | "departmentId">[]>(
             "ur.id",
             "ur.role",
             "ur.divisionId",
-            "div.name as divisionName",
             "ur.departmentId",
-            "dept.name as departmentName",
           ),
+        fetchOrgUnits(db),
       ]);
+      const divisionName = (id: string | null | undefined) =>
+        org.divisions.find((d) => d.id === id)?.name ?? null;
+      const departmentName = (id: string | null | undefined) =>
+        org.departments.find((d) => d.id === id)?.name ?? null;
+      const roleRows: UserRoleScope[] = grantRows.map((row) => ({
+        ...row,
+        divisionName: divisionName(row.divisionId),
+        departmentName: departmentName(row.departmentId),
+      }));
 
       const roles: AppRole[] =
         roleRows.length > 0
@@ -198,10 +195,10 @@ export const auth = betterAuth({
           status: (profile?.status ?? "active") as "active" | "deactivated",
           mustResetPassword: Boolean(profile?.mustResetPassword ?? false),
           divisionId: profile?.divisionId ?? divisions[0]?.id ?? null,
-          divisionName: profile?.divisionName ?? divisions[0]?.name ?? null,
+          divisionName: divisionName(profile?.divisionId) ?? divisions[0]?.name ?? null,
           departmentId: profile?.departmentId ?? departments[0]?.id ?? null,
           departmentName:
-            profile?.departmentName ?? departments[0]?.name ?? null,
+            departmentName(profile?.departmentId) ?? departments[0]?.name ?? null,
           divisionIds: divisions.map((d) => d.id),
           departmentIds: departments.map((d) => d.id),
           divisions,

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import type { Knex } from "knex";
 import type { AppRole } from "../../lib/roles";
+import { fetchOrgUnits } from "../org";
 
 interface SeedUser {
   name: string;
@@ -40,18 +41,19 @@ export async function seed(knex: Knex): Promise<void> {
     );
   }
   const passwordHash = await hashPassword(password);
+  const org = await fetchOrgUnits(knex);
 
   for (const entry of USERS) {
     await knex.transaction(async (trx) => {
       const divisionId = entry.divisionName
-        ? ((await trx("divisions").where({ name: entry.divisionName }).first("id"))?.id as string | undefined)
+        ? org.divisions.find((d) => d.name === entry.divisionName)?.id
         : null;
       const departmentId = entry.departmentName
-        ? ((await trx("departments").where({ name: entry.departmentName }).first("id"))?.id as string | undefined)
+        ? org.departments.find((d) => d.name === entry.departmentName)?.id
         : null;
       if (divisionId === undefined || departmentId === undefined) {
         throw new Error(
-          `Division/department for ${entry.email} not found; run 01_org_units first.`,
+          `Division/department for ${entry.email} not found among Kimai teams; check the name.`,
         );
       }
 

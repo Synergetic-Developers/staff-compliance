@@ -69,8 +69,8 @@ export const adminCreateUserSchema = z
       .optional()
       .or(z.literal("")),
     roles: z.array(z.enum(APP_ROLES)).min(1, "Select at least one role"),
-    divisionIds: z.array(z.string().uuid()),
-    departmentIds: z.array(z.string().uuid()),
+    divisionIds: z.array(z.string().min(1).max(36)),
+    departmentIds: z.array(z.string().min(1).max(36)),
     mustResetPassword: z.boolean(),
   })
   .superRefine((values, ctx) => {
@@ -101,8 +101,8 @@ export type AdminCreateUserInput = z.infer<typeof adminCreateUserSchema>;
 export const adminUpdateUserRoleSchema = z
   .object({
     roles: z.array(z.enum(APP_ROLES)).min(1, "Select at least one role"),
-    divisionIds: z.array(z.string().uuid()),
-    departmentIds: z.array(z.string().uuid()),
+    divisionIds: z.array(z.string().min(1).max(36)),
+    departmentIds: z.array(z.string().min(1).max(36)),
     status: z.enum(["active", "deactivated"]).optional(),
   })
   .superRefine((values, ctx) => {

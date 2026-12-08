@@ -8,6 +8,13 @@ export function loadLocalEnv(): void {
   }
 }
 
+/**
+ * Kimai lives in a separate database on the same MySQL server (cross-DB query);
+ * the DB user needs SELECT on it. Override the schema name with KIMAI_DB_NAME.
+ */
+export const kimaiTable = (name: string, alias: string) =>
+  `${process.env.KIMAI_DB_NAME || "synerget_kimai9"}.${name} as ${alias}`;
+
 export interface MysqlConnectionConfig {
   host: string;
   port: number;
@@ -22,6 +29,6 @@ export function getMysqlConnectionConfig(): MysqlConnectionConfig {
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD || "",
-    database: process.env.DB_NAME || "staff_compliance",
+    database: process.env.DB_NAME || "syn-staff-compliance",
   };
 }
