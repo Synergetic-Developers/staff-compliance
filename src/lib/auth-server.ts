@@ -15,6 +15,7 @@ type SessionGuardResult =
 
 export async function requireSession(
   allowedRoles?: readonly AppRole[],
+  { allowPasswordResetPending = false } = {},
 ): Promise<SessionGuardResult> {
   const session = await getServerSession();
   if (!session) {
@@ -29,6 +30,17 @@ export async function requireSession(
       session: null,
       error: NextResponse.json(
         { message: "This account is deactivated." },
+        { status: 403 },
+      ),
+    };
+  }
+
+  // The UI redirects to /force-reset-password, but the API must refuse too.
+  if (session.user.mustResetPassword && !allowPasswordResetPending) {
+    return {
+      session: null,
+      error: NextResponse.json(
+        { message: "Password reset required.", code: "PASSWORD_RESET_REQUIRED" },
         { status: 403 },
       ),
     };

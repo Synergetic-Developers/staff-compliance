@@ -63,6 +63,13 @@ export async function PATCH(
     );
   }
 
+  if (id === session.user.id && !roles.includes("admin")) {
+    return NextResponse.json(
+      { message: "You cannot remove your own admin role." },
+      { status: 403 },
+    );
+  }
+
   const scopeError = validateRolesScope(roles, divisionIds, departmentIds);
   if (scopeError) {
     return NextResponse.json({ message: scopeError }, { status: 400 });

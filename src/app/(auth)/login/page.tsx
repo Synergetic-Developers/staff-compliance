@@ -15,7 +15,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -129,15 +128,6 @@ function LoginForm() {
             </Button>
           </form>
         </CardContent>
-
-        <CardFooter className="justify-center text-sm text-muted-foreground">
-          <span>
-            Don&apos;t have an account?{" "}
-            <Link href="/register" className="text-primary hover:underline">
-              Create one
-            </Link>
-          </span>
-        </CardFooter>
       </Card>
     </div>
   );

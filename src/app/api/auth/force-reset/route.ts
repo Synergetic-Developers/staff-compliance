@@ -6,7 +6,9 @@ import { requireSession } from "@/lib/auth-server";
 import { forceResetPasswordSchema } from "@/schemas/auth";
 
 export async function POST(request: Request) {
-  const { session, error } = await requireSession();
+  const { session, error } = await requireSession(undefined, {
+    allowPasswordResetPending: true,
+  });
   if (error) return error;
 
   const body = await request.json().catch(() => null);

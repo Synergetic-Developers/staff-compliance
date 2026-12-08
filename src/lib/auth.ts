@@ -32,6 +32,9 @@ const authOptions = {
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: false,
+    // Accounts are created by admins only (admin plugin createUser is unaffected).
+    disableSignUp: true,
+    revokeSessionsOnPasswordReset: true,
     resetPasswordTokenExpiresIn: RESET_TOKEN_TTL_SECONDS,
     async sendResetPassword({ user, url }) {
       const profile = await db("staff_profiles")
