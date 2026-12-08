@@ -11,47 +11,32 @@ export interface MailResult {
   message: string;
 }
 
-function createTransporter() {
-  const host = process.env.SMTP_HOST || "smtp.usesendy.com";
-  const port = Number(process.env.SMTP_PORT || 465);
-  const secure = process.env.SMTP_SECURE !== "false";
-  const user = process.env.SMTP_USER || "apikey";
-  const pass = process.env.SMTP_PASS || process.env.USESEND_API_KEY || "";
-
-  return nodemailer.createTransport({
-    host,
-    port,
-    secure,
-    auth: {
-      user,
-      pass,
-    },
-  });
-}
+// usesendy SMTP relay: the API key is the password, the username is always "apikey".
+const transporter = nodemailer.createTransport({
+  host: "smtp.usesendy.com",
+  port: 465,
+  secure: true,
+  auth: { user: "apikey", pass: process.env.USESEND_API_KEY },
+});
 
 export async function sendPasswordResetMail(
   mail: MailInput,
 ): Promise<MailResult> {
-  const from = process.env.MAIL_FROM?.trim();
-  if (!from) {
-    throw new Error("MAIL_FROM is not configured");
+  // The relay rejects a blank From with an unhelpful 554, so fail with the real cause.
+  if (!process.env.MAIL_FROM?.trim()) throw new Error("MAIL_FROM is not set");
+  if (!process.env.USESEND_API_KEY) {
+    throw new Error("USESEND_API_KEY is not set");
   }
 
-  const pass = process.env.SMTP_PASS || process.env.USESEND_API_KEY;
-  if (!pass) {
-    throw new Error("SMTP_PASS (or USESEND_API_KEY) is not configured");
-  }
-
-  const transporter = createTransporter();
   const info = await transporter.sendMail({
-    from,
+    from: process.env.MAIL_FROM,
     to: mail.to,
     subject: mail.subject,
     html: mail.html,
   });
 
-  if (!info.accepted || info.accepted.length === 0) {
-    return { status: "error", message: "Email delivery was not accepted" };
+  if (info.accepted.length === 0) {
+    return { status: "error", message: "Failed to send email" };
   }
 
   return { status: "success", message: "Email sent successfully" };
