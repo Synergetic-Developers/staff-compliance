@@ -3,22 +3,11 @@
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Lock } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { forceResetPassword } from "@/api/auth";
+import { Alert, AuthField, AuthShell, Spinner } from "@/components/auth/auth-ui";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import { FormField } from "@/components/shared/FormField";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { authClient } from "@/lib/auth-client";
+import { authClient, signOut } from "@/lib/auth-client";
 import {
   forceResetPasswordSchema,
   type ForceResetPasswordInput,
@@ -28,117 +17,65 @@ function ForceResetPasswordForm() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const form = useForm<ForceResetPasswordInput>({
+  const { register, handleSubmit, formState } = useForm<ForceResetPasswordInput>({
     resolver: zodResolver(forceResetPasswordSchema),
-    defaultValues: {
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    },
   });
 
-  const { mutate: submitForceReset, isPending } = useMutation({
+  const { mutate: submitForceReset, isPending, error } = useMutation({
     mutationFn: forceResetPassword,
     onSuccess: async () => {
       await authClient.getSession({
         query: { disableCookieCache: true },
       });
       await queryClient.invalidateQueries();
-      toast.success("Password updated");
       router.replace("/dashboard");
-    },
-    onError: (err) => {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to update password",
-      );
     },
   });
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Password change required</CardTitle>
-          <CardDescription>
-            You must choose a new personal password before accessing your
-            account.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          <form
-            onSubmit={form.handleSubmit((values) => submitForceReset(values))}
-            className="space-y-4"
-            noValidate
-          >
-            <FormField
-              label="Current password"
-              htmlFor="currentPassword"
-              error={form.formState.errors.currentPassword?.message}
-            >
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="currentPassword"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  className="pl-10"
-                  {...form.register("currentPassword")}
-                />
-              </div>
-            </FormField>
-
-            <FormField
-              label="New password"
-              htmlFor="newPassword"
-              error={form.formState.errors.newPassword?.message}
-            >
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="newPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                  className="pl-10"
-                  {...form.register("newPassword")}
-                />
-              </div>
-            </FormField>
-
-            <FormField
-              label="Confirm new password"
-              htmlFor="confirmPassword"
-              error={form.formState.errors.confirmPassword?.message}
-            >
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                  className="pl-10"
-                  {...form.register("confirmPassword")}
-                />
-              </div>
-            </FormField>
-
-            <Button type="submit" className="w-full" disabled={isPending}>
-              {isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Updating password...</span>
-                </>
-              ) : (
-                "Update password"
-              )}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthShell
+      title="Choose a new password"
+      subtitle="Your administrator needs you to set your own password before you continue."
+    >
+      <form onSubmit={handleSubmit((v) => submitForceReset(v))} noValidate className="flex flex-col gap-5">
+        {error && <Alert variant="error" title={error.message} />}
+        <AuthField
+          label="Current password"
+          type="password"
+          autoComplete="current-password"
+          placeholder="The password you signed in with"
+          error={formState.errors.currentPassword?.message}
+          {...register("currentPassword")}
+        />
+        <AuthField
+          label="New password"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Enter a new password"
+          helper="Use at least 8 characters."
+          error={formState.errors.newPassword?.message}
+          {...register("newPassword")}
+        />
+        <AuthField
+          label="Confirm new password"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Re-enter the new password"
+          error={formState.errors.confirmPassword?.message}
+          {...register("confirmPassword")}
+        />
+        <button type="submit" className="btn-primary" disabled={isPending}>
+          {isPending ? <Spinner /> : "Update password"}
+        </button>
+      </form>
+      <button
+        type="button"
+        onClick={() => signOut().then(() => router.replace("/login"))}
+        className="cursor-pointer text-center text-[14px] font-medium text-brand hover:underline"
+      >
+        Log out
+      </button>
+    </AuthShell>
   );
 }
 

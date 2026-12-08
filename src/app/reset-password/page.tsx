@@ -1,152 +1,88 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, Lock } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { FormField } from "@/components/shared/FormField";
+import { Alert, AuthField, AuthShell, BackToLogin, Spinner } from "@/components/auth/auth-ui";
 import { LoadingState } from "@/components/shared/LoadingState";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/schemas/auth";
 
 function ResetPasswordForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
-  const tokenError = searchParams.get("error");
+  const [done, setDone] = useState(false);
+  const [tokenRejected, setTokenRejected] = useState(false);
 
-  const form = useForm<ResetPasswordInput>({
+  const { register, handleSubmit, formState } = useForm<ResetPasswordInput>({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: {
-      newPassword: "",
-      confirmPassword: "",
-    },
   });
 
-  const { mutate: submitReset, isPending } = useMutation({
-    mutationFn: async (values: ResetPasswordInput) => {
-      if (!token) {
-        throw new Error("Missing or expired reset token.");
-      }
-      const result = await authClient.resetPassword({
-        newPassword: values.newPassword,
-        token,
-      });
+  const reset = useMutation({
+    mutationFn: async ({ newPassword }: ResetPasswordInput) => {
+      const result = await authClient.resetPassword({ newPassword, token: token ?? "" });
       if (result.error) {
+        if (result.error.code === "INVALID_TOKEN") setTokenRejected(true);
         throw new Error(result.error.message ?? "Failed to reset password");
       }
-      return result.data;
     },
-    onSuccess: () => {
-      toast.success("Password reset successfully. Please sign in.");
-      router.replace("/login");
-    },
-    onError: (err) => {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to reset password",
-      );
-    },
+    onSuccess: () => setDone(true),
   });
 
-  const invalidToken = !token || Boolean(tokenError);
+  if (done) {
+    return (
+      <AuthShell title="Password updated" subtitle="You can now log in with your new password.">
+        <Link href="/login" className="btn-primary">
+          Go to log in
+        </Link>
+      </AuthShell>
+    );
+  }
+
+  if (!token || searchParams.get("error") || tokenRejected) {
+    return (
+      <AuthShell
+        title="This link has expired"
+        subtitle="Reset links work once and expire after 15 minutes. Request a new one to continue."
+      >
+        <Link href="/forgot-password" className="btn-primary">
+          Request a new link
+        </Link>
+        <BackToLogin />
+      </AuthShell>
+    );
+  }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Reset password</CardTitle>
-          <CardDescription>
-            Choose a new password for your Staff Compliance account.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          {invalidToken ? (
-            <div className="space-y-4">
-              <p className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-                This password reset link is invalid or has expired.
-              </p>
-              <Button asChild className="w-full">
-                <Link href="/forgot-password">Request a new reset link</Link>
-              </Button>
-            </div>
-          ) : (
-            <form
-              onSubmit={form.handleSubmit((values) => submitReset(values))}
-              className="space-y-4"
-              noValidate
-            >
-              <FormField
-                label="New password"
-                htmlFor="newPassword"
-                error={form.formState.errors.newPassword?.message}
-              >
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    id="newPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    placeholder="••••••••"
-                    className="pl-10"
-                    {...form.register("newPassword")}
-                  />
-                </div>
-              </FormField>
-
-              <FormField
-                label="Confirm new password"
-                htmlFor="confirmPassword"
-                error={form.formState.errors.confirmPassword?.message}
-              >
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    id="confirmPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    placeholder="••••••••"
-                    className="pl-10"
-                    {...form.register("confirmPassword")}
-                  />
-                </div>
-              </FormField>
-
-              <Button type="submit" className="w-full" disabled={isPending}>
-                {isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Updating password...</span>
-                  </>
-                ) : (
-                  "Reset password"
-                )}
-              </Button>
-            </form>
-          )}
-        </CardContent>
-
-        <CardFooter className="justify-center text-sm text-muted-foreground">
-          <Link href="/login" className="text-primary hover:underline">
-            Return to sign in
-          </Link>
-        </CardFooter>
-      </Card>
-    </div>
+    <AuthShell title="Set a new password" subtitle="Choose one you have not used here before.">
+      <form onSubmit={handleSubmit((v) => reset.mutate(v))} noValidate className="flex flex-col gap-5">
+        {reset.error && <Alert variant="error" title={reset.error.message} />}
+        <AuthField
+          label="New password"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Enter a new password"
+          helper="Use at least 8 characters."
+          error={formState.errors.newPassword?.message}
+          {...register("newPassword")}
+        />
+        <AuthField
+          label="Confirm new password"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Re-enter the new password"
+          error={formState.errors.confirmPassword?.message}
+          {...register("confirmPassword")}
+        />
+        <button type="submit" className="btn-primary" disabled={reset.isPending}>
+          {reset.isPending ? <Spinner /> : "Update password"}
+        </button>
+      </form>
+      <BackToLogin />
+    </AuthShell>
   );
 }
 

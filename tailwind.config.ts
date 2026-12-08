@@ -14,7 +14,19 @@ const config: Config = {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["var(--font-geist)", "system-ui", "sans-serif"],
+      },
       colors: {
+        canvas: "var(--color-canvas)",
+        ink: { DEFAULT: "var(--color-ink)", muted: "var(--color-ink-muted)" },
+        placeholder: "var(--color-placeholder)",
+        field: "var(--color-field)",
+        brand: { DEFAULT: "var(--color-brand)", hover: "var(--color-brand-hover)" },
+        "danger-bg": "var(--color-danger-bg)",
+        "danger-fg": "var(--color-danger-fg)",
+        "info-bg": "var(--color-info-bg)",
+        "info-fg": "var(--color-info-fg)",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
