@@ -11,13 +11,23 @@ interface ProtectedRouteProps {
   roles?: string[];
   redirectTo?: string;
   allowMustResetPassword?: boolean;
+  /** Shown while the session loads or a redirect is under way. Defaults to the full-page spinner. */
+  fallback?: ReactNode;
+  /**
+   * Render children while the session is still loading, so their own data requests and skeletons start at once
+   * instead of after the session round trip. Safe because every API route enforces auth itself; once the session
+   * resolves, a signed-out or unauthorised user is still redirected.
+   */
+  showWhilePending?: boolean;
 }
 
 export function ProtectedRoute({
   children,
+  fallback,
   roles,
   redirectTo = "/login",
   allowMustResetPassword = false,
+  showWhilePending = false,
 }: ProtectedRouteProps) {
   const { data: session, isPending } = useSession();
   const router = useRouter();
@@ -60,8 +70,10 @@ export function ProtectedRoute({
     session,
   ]);
 
+  if (isPending && showWhilePending) return <>{children}</>;
+
   if (isPending || !session || needsForceReset || !isAuthorized) {
-    return <LoadingState fullPage />;
+    return <>{fallback ?? <LoadingState fullPage />}</>;
   }
 
   return <>{children}</>;

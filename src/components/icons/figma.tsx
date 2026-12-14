@@ -125,7 +125,76 @@ export const ShieldCheck = ({ className }: IconProps) => (
   </Glyph>
 );
 
-export const DeltaArrow = ({ className }: IconProps) => (
+/** Section-title chip glyphs (Figma "trending-up" 14×9.7 and "folder" 14×10.5, in a 14px box). */
+export const TrendingUp = ({ className }: IconProps) => (
+  <Glyph box={14} w={14} h={9.7} className={className}>
+    <path d="M0.375479 7.82431L4.13027 4.07293C4.63091 3.57274 5.13155 3.57274 5.63218 4.07293L7.56322 6.00221L11.4253 2.14365H9.17241C8.45722 2.14365 8.09962 1.78637 8.09962 1.07182C8.09962 0.357274 8.45722 0 9.17241 0H12.9272C13.6424 0 14 0.357274 14 1.07182V4.8232C14 5.53775 13.6424 5.89503 12.9272 5.89503C12.212 5.89503 11.8544 5.53775 11.8544 4.8232V3.6442L8.31418 7.18121C7.81354 7.6814 7.3129 7.6814 6.81226 7.18121L4.88123 5.25193L1.87739 9.32486C1.37676 9.82504 0.876117 9.82504 0.375479 9.32486C-0.12516 8.82468 -0.12516 8.32449 0.375479 7.82431Z" fill="currentColor" />
+  </Glyph>
+);
+
+export const FolderSm = ({ className }: IconProps) => (
+  <Glyph box={14} w={14} h={10.5} className={className}>
+    <path d="M1.5 0H5C5.325 0 5.65 0.125 5.875 0.375L7 1.5H12.5C13.325 1.5 14 2.175 14 3V9C14 9.825 13.325 10.5 12.5 10.5H1.5C0.675 10.5 0 9.825 0 9V1.5C0 0.675 0.675 0 1.5 0Z" fill="currentColor" />
+  </Glyph>
+);
+
+/** Projects page title icon (Figma "folder", 26×19.5 in a 32px box). Colour it with text-title-icon. */
+export const Folder = ({ className }: IconProps) => (
+  <Glyph box={32} w={26} h={19.5} className={className}>
+    <path d="M2.78571 0H9.28571C9.88929 0 10.4929 0.232143 10.9107 0.696429L13 2.78571H23.2143C24.7464 2.78571 26 4.03929 26 5.57143V16.7143C26 18.2464 24.7464 19.5 23.2143 19.5H2.78571C1.25357 19.5 0 18.2464 0 16.7143V2.78571C0 1.25357 1.25357 0 2.78571 0Z" fill="currentColor" />
+  </Glyph>
+);
+
+// Stat-cell glyphs: dark shape with a chip-coloured detail, as in Figma.
+export const ClockGlyph = ({ className }: IconProps) => (
+  <Glyph box={14} w={14} h={14} className={className}>
+    <circle cx="7" cy="7" r="7" fill="currentColor" />
+    <path d="M7 3.6V7L9.4 8.6" strokeWidth="1.4" stroke="var(--color-chip)" strokeLinecap="round" strokeLinejoin="round" />
+  </Glyph>
+);
+
+export const TargetGlyph = ({ className }: IconProps) => (
+  <Glyph box={14} w={14} h={14} className={className}>
+    <circle cx="7" cy="7" r="7" fill="currentColor" />
+    <circle cx="7" cy="7" r="3.1" strokeWidth="1.4" stroke="var(--color-chip)" />
+  </Glyph>
+);
+
+export const PieGlyph = ({ className }: IconProps) => (
+  <Glyph box={14} w={14} h={14} className={className}>
+    <circle cx="7" cy="7" r="7" fill="currentColor" />
+    <path d="M7 7V2.4A4.6 4.6 0 0 1 11.6 7H7Z" fill="var(--color-chip)" />
+  </Glyph>
+);
+
+export const PeopleGlyph =({ className }: IconProps) => (
+  <Glyph box={14} w={14} h={12} className={className}>
+    <g fill="currentColor">
+      <path d="M5 5.9C6.49117 5.9 7.7 4.69117 7.7 3.2C7.7 1.70883 6.49117 0.5 5 0.5C3.50883 0.5 2.3 1.70883 2.3 3.2C2.3 4.69117 3.50883 5.9 5 5.9Z" />
+      <path d="M0 11.6C0 9.2 2.1 7.8 5 7.8C7.9 7.8 10 9.2 10 11.6V12H0V11.6Z" />
+      <path d="M10.4 6C11.5598 6 12.5 5.0598 12.5 3.9C12.5 2.7402 11.5598 1.8 10.4 1.8C9.2402 1.8 8.3 2.7402 8.3 3.9C8.3 5.0598 9.2402 6 10.4 6Z" />
+      <path d="M10.9 7.9C12.7 8.2 14 9.3 14 11V12H11.3V11.4C11.3 10 11.2 8.9 10.9 7.9Z" />
+    </g>
+  </Glyph>
+);
+
+export const FolderGlyph = ({ className }: IconProps) => (
+  <Glyph box={14} w={14} h={10.5} className={className}>
+    <path d="M1.5 0H5C5.325 0 5.65 0.125 5.875 0.375L7 1.5H12.5C13.325 1.5 14 2.175 14 3V9C14 9.825 13.325 10.5 12.5 10.5H1.5C0.675 10.5 0 9.825 0 9V1.5C0 0.675 0.675 0 1.5 0Z" fill="currentColor" />
+  </Glyph>
+);
+
+/** Column-header sort arrows; the active direction is drawn dark, the other muted. */
+export const SortArrows = ({ className, active }: IconProps & { active?: "asc" | "desc" }) => (
+  <Glyph box={14} w={14} h={14} className={className}>
+    <g strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3.5 5.5L7 2L10.5 5.5" stroke={active === "asc" ? "currentColor" : "#A3A29D"} />
+      <path d="M3.5 8.5L7 12L10.5 8.5" stroke={active === "desc" ? "currentColor" : "#A3A29D"} />
+    </g>
+  </Glyph>
+);
+
+export const DeltaArrow =({ className }: IconProps) => (
   <Glyph box={8} w={8} h={8} className={className}>
     <path d="M4 0L8 7H0L4 0Z" fill="currentColor" />
   </Glyph>

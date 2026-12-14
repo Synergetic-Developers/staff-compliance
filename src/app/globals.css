@@ -40,6 +40,11 @@
     --color-danger-fg: #9f2f2d;
     --color-info-bg: #e1f3fe;
     --color-info-fg: #1f6c9f;
+    --color-success-bg: #ebf5ee;
+    --color-success-fg: #004a1c;
+    --color-warning-bg: #fbf3db;
+    --color-warning-fg: #956400;
+    --color-card-tint: #f3f8f4;
     --color-surface: #ffffff;
     /* Overview pages (Figma) */
     --color-body: #43423d;
@@ -93,6 +98,11 @@
     --color-danger-fg: #f0877f;
     --color-info-bg: #11283a;
     --color-info-fg: #6bb6e6;
+    --color-success-bg: #14281c;
+    --color-success-fg: #8fd6a4;
+    --color-warning-bg: #2e2213;
+    --color-warning-fg: #e9b24f;
+    --color-card-tint: #16201a;
     --color-surface: #1a1a18;
     --color-body: #c4c3bd;
     --color-line: #2e2e2b;

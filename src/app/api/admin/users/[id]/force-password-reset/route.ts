@@ -8,10 +8,16 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const { error } = await requireSession(["admin"]);
+  const { session, error } = await requireSession(["admin"]);
   if (error) return error;
 
   const { id } = await context.params;
+  if (id === session.user.id) {
+    return NextResponse.json(
+      { message: "You cannot force a reset on your own account." },
+      { status: 403 },
+    );
+  }
   const body = await request.json().catch(() => null);
   const parsed = forcePasswordResetToggleSchema.safeParse(body);
   if (!parsed.success) {

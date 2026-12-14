@@ -11,6 +11,16 @@ export class ApiError extends Error {
   }
 }
 
+/** "?a=1&b=2" from the params that have a value, or "". */
+export function queryString(params: Record<string, string | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value) query.set(key, value);
+  }
+  const qs = query.toString();
+  return qs ? `?${qs}` : "";
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const isFormData = init.body instanceof FormData;
 

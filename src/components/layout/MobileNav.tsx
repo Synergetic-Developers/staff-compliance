@@ -105,7 +105,7 @@ export function MobileNav() {
       <div
         aria-hidden={!open}
         className={cn(
-          "fixed inset-x-0 bottom-0 top-[72px] z-40 overflow-y-auto overscroll-contain border-t border-line bg-surface px-4 pb-10 pt-5 transition-[opacity,visibility] duration-500 lg:hidden",
+          "fixed inset-x-0 bottom-0 top-14 z-40 overflow-y-auto overscroll-contain border-t border-line bg-surface px-4 pb-10 pt-5 transition-[opacity,visibility] duration-500 lg:hidden",
           EASE,
           open ? "visible opacity-100" : "invisible opacity-0",
         )}
@@ -115,8 +115,9 @@ export function MobileNav() {
           {item("/overview", "All staff", pathname === "/overview", 1)}
           {sub("departments", "Departments", "/overview/departments", departments)}
           {sub("divisions", "Divisions", "/overview/divisions", divisions)}
+          {item("/projects", "Projects", pathname.startsWith("/projects"), 4)}
           <RoleGate roles={["admin"]}>
-            {item("/admin/users", "Users & Org", pathname.startsWith("/admin"), 4)}
+            {item("/admin", "Admin", pathname.startsWith("/admin"), 5)}
           </RoleGate>
         </nav>
 

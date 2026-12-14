@@ -76,6 +76,13 @@ describe("compliance", () => {
     expect(row.nonCompliantWeeks).toBe(3); // 16 Mar, 23 Mar, 30 Mar
   });
 
+  it("measures a day or month against its own target instead of the week's", () => {
+    const row = buildStaffRow(person, undefined, "2026-03-30", noOrg, { seconds: 9 * HOUR, expectedHours: 9 });
+    expect(row.compliance).toBe(100);
+    expect(row.hours).toBe(9);
+    expect(toPercent(9 * HOUR)).toBe(20); // the same hours against a whole week
+  });
+
   it("caps each person at 100% when averaging", () => {
     expect(averageCompliance([{ compliance: 150 }, { compliance: 50 }])).toBe(75);
     expect(averageCompliance([])).toBeNull();

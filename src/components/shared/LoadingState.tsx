@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface LoadingStateProps {
@@ -17,13 +17,13 @@ export function LoadingState({
       role="status"
       aria-live="polite"
       className={cn(
-        "flex flex-col items-center justify-center gap-3 text-muted-foreground",
+        "flex flex-col items-center justify-center gap-3 text-ink-muted",
         fullPage ? "min-h-screen" : "py-12",
         className,
       )}
     >
-      <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      <p className="text-sm">{label}</p>
+      <LoaderCircle className="size-[22px] animate-spin motion-reduce:animate-none" aria-hidden />
+      <p className="text-[13px] leading-normal">{label}</p>
     </div>
   );
 }

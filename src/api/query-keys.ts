@@ -1,3 +1,6 @@
+import type { OverviewParams } from "@/api/overview";
+import type { PeriodParams } from "@/lib/period";
+
 export const queryKeys = {
   auth: {
     session: ["auth", "session"] as const,
@@ -15,7 +18,13 @@ export const queryKeys = {
     all: ["users"] as const,
   },
   overview: {
-    detail: (params: { week?: string; divisionId?: string; departmentId?: string }) =>
-      ["overview", params] as const,
+    detail: (params: OverviewParams) => ["overview", params] as const,
+  },
+  projects: {
+    detail: (params: PeriodParams) => ["projects", params] as const,
+    item: (name: string, params: PeriodParams) => ["projects", name, params] as const,
+  },
+  dashboard: {
+    detail: (params: PeriodParams) => ["dashboard", params] as const,
   },
 } as const;

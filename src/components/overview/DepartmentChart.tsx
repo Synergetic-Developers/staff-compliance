@@ -5,7 +5,7 @@ import { SectionTitle } from "@/components/overview/SectionTitle";
 import { BarChart } from "@/components/icons/figma";
 import { complianceBand, COMPLIANT_PERCENT, type DepartmentSummary } from "@/lib/overview";
 
-const BAR_COLOUR = {
+export const BAR_COLOUR = {
   high: "bg-bar-high",
   ok: "bg-bar-ok",
   low: "bg-bar-low",
@@ -24,7 +24,7 @@ const LABEL_WIDTH = 124;
 const BAR_LEFT = 136;
 const TRACK_RESERVE = BAR_LEFT + 1; // bar area ends 1px before the right edge (the target line)
 
-function Legend() {
+export function Legend() {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger

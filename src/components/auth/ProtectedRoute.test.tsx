@@ -88,6 +88,26 @@ describe("ProtectedRoute", () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
+  it("renders children while the session loads only when showWhilePending is set", () => {
+    mockUseSession.mockReturnValue({ data: null, isPending: true });
+
+    const { rerender } = render(
+      <ProtectedRoute fallback={<div>Skeleton</div>}>
+        <div>Page</div>
+      </ProtectedRoute>,
+    );
+    expect(screen.getByText("Skeleton")).toBeInTheDocument();
+    expect(screen.queryByText("Page")).not.toBeInTheDocument();
+
+    rerender(
+      <ProtectedRoute showWhilePending fallback={<div>Skeleton</div>}>
+        <div>Page</div>
+      </ProtectedRoute>,
+    );
+    expect(screen.getByText("Page")).toBeInTheDocument();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
   it("redirects users lacking a required role to /unauthorized", async () => {
     mockUseSession.mockReturnValue({
       data: {

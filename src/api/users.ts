@@ -33,7 +33,10 @@ export const updateAdminUser = (id: string, input: AdminUpdateUserRoleInput) =>
     body: JSON.stringify(input),
   });
 
-export const toggleForcePasswordReset = (id: string, value: boolean) =>
+export const removeUserSessions = (id: string) =>
+  api<{ id: string }>(`/admin/users/${id}/sessions`, { method: "DELETE" });
+
+export const toggleForcePasswordReset =(id: string, value: boolean) =>
   api<{ id: string; mustResetPassword: boolean }>(
     `/admin/users/${id}/force-password-reset`,
     {

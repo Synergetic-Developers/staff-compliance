@@ -1,12 +1,13 @@
 // Pure compliance logic for the Overview pages. No DB or framework imports so it
 // runs on the server (API route) and the client (week labels) and is unit-testable.
 
+import type { Period, PeriodBounds } from "./period";
+
 export const EXPECTED_HOURS = 45;
 export const COMPLIANT_PERCENT = 70;
 export const LOOKBACK_WEEKS = 52;
 
 const DAY_MS = 86_400_000;
-const SECONDS_PER_PERCENT = (EXPECTED_HOURS * 3600) / 100;
 
 // ---- Weeks (ISO: Monday–Sunday). Dates are "YYYY-MM-DD" strings, maths done in UTC.
 
@@ -19,8 +20,9 @@ export function mondayOf(date: string): string {
   return toDate(ms - weekday * DAY_MS);
 }
 
-export const addWeeks = (monday: string, weeks: number) =>
-  toDate(toMs(monday) + weeks * 7 * DAY_MS);
+export const addDays = (date: string, days: number) => toDate(toMs(date) + days * DAY_MS);
+
+export const addWeeks = (monday: string, weeks: number) => addDays(monday, weeks * 7);
 
 export const weekEnd = (monday: string) => toDate(toMs(monday) + 6 * DAY_MS);
 
@@ -155,22 +157,27 @@ export interface StaffRow {
   nonCompliantWeeks: number;
 }
 
-/** Seconds logged → whole-percent of the weekly target (floored so 69.9% is never shown as 70%). */
-export const toPercent = (seconds: number) => Math.floor(seconds / SECONDS_PER_PERCENT);
+/** Seconds logged → whole-percent of the target (floored so 69.9% is never shown as 70%). The target defaults to one week. */
+export const toPercent = (seconds: number, expectedHours = EXPECTED_HOURS) =>
+  Math.floor((seconds * 100) / (expectedHours * 3600));
 
 /** Bar colour band: High 100%+, Ok 70–99%, Low below 70% (matches the Figma legend). */
 export const complianceBand = (percent: number): "high" | "ok" | "low" =>
   percent >= 100 ? "high" : percent >= COMPLIANT_PERCENT ? "ok" : "low";
 
-/** weekly: Monday → seconds logged, for one person. */
+/**
+ * weekly: Monday → seconds logged, for one person; it drives the non-compliant streak ending at `week`.
+ * `period` replaces the selected week's figures when a day or a month is shown instead.
+ */
 export function buildStaffRow(
   person: KimaiStaff,
   weekly: ReadonlyMap<string, number> | undefined,
   week: string,
   org: { division: OrgUnit | null; department: OrgUnit | null },
+  period?: { seconds: number; expectedHours: number },
 ): StaffRow {
-  const seconds = weekly?.get(week) ?? 0;
-  const compliance = toPercent(seconds);
+  const seconds = period?.seconds ?? weekly?.get(week) ?? 0;
+  const compliance = toPercent(seconds, period?.expectedHours);
   const compliant = compliance >= COMPLIANT_PERCENT;
 
   // Weeks before the account existed don't count against the person.
@@ -214,13 +221,17 @@ export interface DepartmentSummary {
   compliance: number;
 }
 
-export function departmentBreakdown(rows: readonly StaffRow[]): DepartmentSummary[] {
+function breakdownBy(
+  rows: readonly StaffRow[],
+  unit: (row: StaffRow) => { id: string | null; name: string | null },
+): DepartmentSummary[] {
   const groups = new Map<string, { name: string; rows: StaffRow[] }>();
   for (const row of rows) {
-    if (!row.departmentId || !row.departmentName) continue;
-    const group = groups.get(row.departmentId) ?? { name: row.departmentName, rows: [] };
+    const { id, name } = unit(row);
+    if (!id || !name) continue;
+    const group = groups.get(id) ?? { name, rows: [] };
     group.rows.push(row);
-    groups.set(row.departmentId, group);
+    groups.set(id, group);
   }
   return [...groups.entries()]
     .map(([id, g]) => ({
@@ -231,6 +242,12 @@ export function departmentBreakdown(rows: readonly StaffRow[]): DepartmentSummar
     }))
     .sort((a, b) => b.compliance - a.compliance || a.name.localeCompare(b.name));
 }
+
+export const departmentBreakdown = (rows: readonly StaffRow[]) =>
+  breakdownBy(rows, (r) => ({ id: r.departmentId, name: r.departmentName }));
+
+export const divisionBreakdown = (rows: readonly StaffRow[]) =>
+  breakdownBy(rows, (r) => ({ id: r.divisionId, name: r.divisionName }));
 
 // ---- API shape
 
@@ -247,8 +264,8 @@ export type OverviewScope =
 
 export interface OverviewResponse {
   scope: OverviewScope;
-  week: string; // Monday, YYYY-MM-DD
-  weeks: string[]; // selectable Mondays, newest first
+  period: Period;
+  bounds: PeriodBounds;
   staff: StaffRow[];
   compliance: number | null;
   previousCompliance: number | null;

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, ChevronDown, ChevronRight, Layers, List, Moon, Sun } from "lucide-react";
+import { ChevronDown, ChevronRight, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { RoleGate } from "@/components/auth/RoleGate";
 import { MobileNav } from "@/components/layout/MobileNav";
@@ -18,8 +18,6 @@ const ACTIVE = "bg-field text-ink";
 const IDLE = "text-ink-muted hover:bg-field/60";
 const ROW =
   "group/item flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-subtle focus-visible:bg-subtle";
-const TILE =
-  "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-300 group-hover/item:bg-brand group-hover/item:text-white group-focus-visible/item:bg-brand group-focus-visible/item:text-white";
 const PANEL =
   "rounded-2xl border border-line bg-surface p-2 shadow-[0_8px_30px_rgba(17,17,17,0.08)]";
 
@@ -47,14 +45,14 @@ export function Navbar() {
   );
 
   const kinds = [
-    { label: "Departments", base: "/overview/departments", icon: Layers, units: departments },
-    { label: "Divisions", base: "/overview/divisions", icon: Building2, units: divisions },
+    { label: "Departments", base: "/overview/departments", units: departments },
+    { label: "Divisions", base: "/overview/divisions", units: divisions },
   ];
 
   return (
-    <header className="sticky top-0 z-50 flex h-[72px] items-center gap-2 border-b border-line bg-surface px-4 sm:px-6 lg:gap-4 lg:px-8">
+    <header className="sticky top-0 z-50 flex h-14 items-center gap-2 border-b border-line bg-surface px-4 sm:px-6 lg:gap-4 lg:px-8">
       <Link href="/dashboard" aria-label="Synergetic Development Group home" className="shrink-0">
-        <Image src="/synergetic-logo.png" alt="Synergetic" width={106} height={45} priority />
+        <Image src="/synergetic-logo.png" alt="Synergetic" width={85} height={36} priority />
       </Link>
 
       <nav aria-label="Main" className="ml-4 hidden items-center gap-1 lg:flex">
@@ -72,13 +70,10 @@ export function Navbar() {
           <div className="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-opacity duration-200 group-has-[:focus-visible]:visible group-has-[:focus-visible]:opacity-100 group-hover:visible group-hover:opacity-100">
             <div className={cn("w-[280px]", PANEL)}>
               <Link href="/overview" className={cn(ROW, pathname === "/overview" && "bg-subtle")}>
-                <span className={cn(TILE, "bg-field text-ink")}>
-                  <List className="size-4" aria-hidden />
-                </span>
                 <span className="min-w-0 flex-1 text-[14px] font-medium leading-[1.4]">All staff</span>
               </Link>
               <div className="mx-3 my-1.5 h-px bg-line" />
-              {kinds.map(({ label, base, icon: KindIcon, units }) => (
+              {kinds.map(({ label, base, units }) => (
                 // Secondary menu: hovering (or focusing) a kind opens its list to the right.
                 <div key={label} className="group/sub relative">
                   <button
@@ -90,9 +85,6 @@ export function Navbar() {
                       pathname.startsWith(base) && "bg-subtle",
                     )}
                   >
-                    <span className={cn(TILE, "bg-field text-ink group-hover/sub:bg-brand group-hover/sub:text-white")}>
-                      <KindIcon className="size-4" aria-hidden />
-                    </span>
                     <span className="min-w-0 flex-1 text-[14px] font-medium leading-[1.4]">{label}</span>
                     <ChevronRight className="size-4 shrink-0" aria-hidden />
                   </button>
@@ -107,9 +99,6 @@ export function Navbar() {
                         return (
                           <li key={unit.id}>
                             <Link href={href} className={cn(ROW, "py-2", pathname === href && "bg-subtle")}>
-                              <span className={cn(TILE, "size-8 bg-field text-ink")}>
-                                <KindIcon className="size-4" aria-hidden />
-                              </span>
                               <span className="min-w-0 flex-1 truncate text-[14px] font-medium leading-[1.4]">
                                 {unit.name}
                               </span>
@@ -125,7 +114,9 @@ export function Navbar() {
           </div>
         </div>
 
-        <RoleGate roles={["admin"]}>{link("/admin/users", "Users & Org", pathname.startsWith("/admin"))}</RoleGate>
+        {link("/projects", "Projects", pathname.startsWith("/projects"))}
+
+        <RoleGate roles={["admin"]}>{link("/admin", "Admin", pathname.startsWith("/admin"))}</RoleGate>
       </nav>
 
       <div className="flex-1" />

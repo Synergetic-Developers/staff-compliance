@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Users } from "lucide-react";
 import { ApiError } from "@/api/client";
 import { Building, Layers, UsersLarge, UsersSmall } from "@/components/icons/figma";
@@ -8,12 +8,14 @@ import { ComplianceSummary } from "@/components/overview/ComplianceSummary";
 import { DepartmentChart } from "@/components/overview/DepartmentChart";
 import { SectionTitle } from "@/components/overview/SectionTitle";
 import { StaffTable } from "@/components/overview/StaffTable";
-import { WeekPicker } from "@/components/overview/WeekPicker";
-import { Breadcrumb, type Crumb } from "@/components/shared/Breadcrumb";
+import { type Crumb } from "@/components/shared/Breadcrumb";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { LoadingState } from "@/components/shared/LoadingState";
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { PeriodHeader } from "@/components/shared/PeriodHeader";
 import { Button } from "@/components/ui/button";
 import { useOverview } from "@/hooks/queries/use-overview";
+import { useOrgUnits } from "@/hooks/queries/use-org-units";
+import { usePeriodParams } from "@/hooks/use-period-params";
 import type { OverviewScope } from "@/lib/overview";
 
 interface OverviewPageProps {
@@ -21,19 +23,22 @@ interface OverviewPageProps {
   departmentId?: string;
 }
 
-function describe(scope: OverviewScope): { title: string; icon: typeof Building; crumbs: Crumb[] } {
+function describe(
+  scope: OverviewScope,
+  switcher: Crumb["switcher"],
+): { title: string; icon: typeof Building; crumbs: Crumb[] } {
   const dashboard: Crumb = { label: "Dashboard", href: "/dashboard" };
   switch (scope.kind) {
     case "division": {
       const title = `${scope.name} Division`;
-      return { title, icon: Building, crumbs: [dashboard, { label: title }] };
+      return { title, icon: Building, crumbs: [dashboard, { label: title, switcher }] };
     }
     case "department": {
       const title = `${scope.name} Department`;
       const parent: Crumb[] = scope.divisionId
         ? [{ label: `${scope.divisionName} Division`, href: `/overview/divisions/${scope.divisionId}` }]
         : [];
-      return { title, icon: Layers, crumbs: [dashboard, ...parent, { label: title }] };
+      return { title, icon: Layers, crumbs: [dashboard, ...parent, { label: title, switcher }] };
     }
     default:
       return { title: "All staff", icon: UsersLarge, crumbs: [dashboard, { label: "All staff" }] };
@@ -42,15 +47,16 @@ function describe(scope: OverviewScope): { title: string; icon: typeof Building;
 
 export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
   const router = useRouter();
-  const pathname = usePathname();
-  const week = useSearchParams().get("week") ?? undefined;
+  const query = useSearchParams().toString();
+  const { params } = usePeriodParams();
+  const { divisions, departments } = useOrgUnits();
   const { data, isPending, isPlaceholderData, error, refetch } = useOverview({
-    week,
+    ...params,
     divisionId,
     departmentId,
   });
 
-  if (isPending) return <LoadingState label="Loading overview..." />;
+  if (isPending) return <PageSkeleton label="Loading overview" heights={[420]} breadcrumb />;
 
   if (!data) {
     const message =
@@ -71,32 +77,39 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
     );
   }
 
-  const { title, icon: Icon, crumbs } = describe(data.scope);
+  // Switching to a sibling keeps the selected period.
+  const isDivision = data.scope.kind === "division";
+  const base = isDivision ? "/overview/divisions" : "/overview/departments";
+  const switcher: Crumb["switcher"] =
+    data.scope.kind === "all"
+      ? undefined
+      : {
+          items: isDivision ? divisions : departments,
+          selectedId: data.scope.id,
+          onSelect: (id) => router.push(`${base}/${id}${query ? `?${query}` : ""}`),
+        };
+
+  const { title, icon: Icon, crumbs } = describe(data.scope, switcher);
   const table = (
-    <StaffTable key={data.scope.kind} staff={data.staff} showDivision={data.scope.kind !== "division"} />
+    <StaffTable
+      key={data.scope.kind}
+      staff={data.staff}
+      showDivision={data.scope.kind !== "division"}
+      showStreak={data.period.mode === "week"}
+    />
   );
 
   return (
-    <div>
-      <Breadcrumb items={crumbs} />
+    <div className="flex flex-col gap-7">
+      <PeriodHeader
+        title={title}
+        icon={<Icon />}
+        crumbs={crumbs}
+        period={data.period}
+        bounds={data.bounds}
+      />
 
-      <div className="mt-[38px] flex flex-wrap items-center justify-between gap-4">
-        <h1 className="flex items-center gap-3 text-[32px] font-semibold leading-[42px] tracking-[-0.96px] text-ink">
-          <span className="flex size-8 shrink-0 items-center justify-center text-title-icon">
-            <Icon />
-          </span>
-          {title}
-        </h1>
-        <WeekPicker
-          value={data.week}
-          weeks={data.weeks}
-          onChange={(w) => router.replace(`${pathname}?week=${w}`)}
-        />
-      </div>
-
-      <div
-        className={`${data.scope.kind === "all" ? "mt-[39px]" : "mt-[42px]"} transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
-      >
+      <div className={`transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}>
         {data.scope.kind === "division" && (
           <div className="grid gap-12 lg:grid-cols-[360px_minmax(0,1fr)]">
             <div className="space-y-[38px]">
@@ -104,6 +117,7 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
                 label="Division compliance"
                 value={data.compliance}
                 previous={data.previousCompliance}
+                mode={data.period.mode}
               />
               {data.departments.length > 0 && <DepartmentChart departments={data.departments} />}
             </div>
@@ -120,6 +134,7 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
               label="Department compliance"
               value={data.compliance}
               previous={data.previousCompliance}
+              mode={data.period.mode}
             />
             {table}
           </div>

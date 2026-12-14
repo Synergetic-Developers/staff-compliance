@@ -1,25 +1,24 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db/knex";
-import { fetchKimaiStaff, fetchWeeklySeconds } from "@/db/kimai";
+import { fetchKimaiStaff, fetchSecondsBetween, fetchWeeklySeconds } from "@/db/kimai";
 import { fetchOrgUnits } from "@/db/org";
 import { requireSession } from "@/lib/auth-server";
 import {
-  addWeeks,
   averageCompliance,
   buildStaffRow,
   departmentBreakdown,
-  LOOKBACK_WEEKS,
   mondayOf,
   resolveOrg,
-  weekOptions,
   type OverviewResponse,
   type OverviewScope,
 } from "@/lib/overview";
+import { periodExpectedHours, shiftPeriod } from "@/lib/period";
+import { periodQueryShape, requestPeriod } from "@/lib/period-query";
 import { hasAnyRole } from "@/lib/roles";
 
 const querySchema = z.object({
-  week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  ...periodQueryShape,
   divisionId: z.string().max(36).optional(),
   departmentId: z.string().max(36).optional(),
 });
@@ -42,12 +41,15 @@ export async function GET(request: Request) {
     );
   }
 
-  const today = new Date().toISOString().slice(0, 10);
-  const weeks = weekOptions(today, LOOKBACK_WEEKS);
-  const week = parsed.data.week ? mondayOf(parsed.data.week) : weeks[0];
-  if (!weeks.includes(week)) {
-    return NextResponse.json({ message: "Week out of range" }, { status: 400 });
+  const requested = requestPeriod(parsed.data);
+  if (!requested) {
+    return NextResponse.json({ message: "Period out of range" }, { status: 400 });
   }
+  const { period, bounds } = requested;
+  const previous = shiftPeriod(period, -1);
+  const expectedHours = periodExpectedHours(period);
+  const previousExpectedHours = periodExpectedHours(previous);
+  const week = mondayOf(period.to);
 
   const org = await fetchOrgUnits(db);
   const { divisions, departments } = org;
@@ -88,9 +90,12 @@ export async function GET(request: Request) {
     return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   }
 
-  const [people, weekly] = await Promise.all([
+  // The weeks-in-a-row column only exists for a week, so the heavy 52-week query is skipped otherwise.
+  const [people, seconds, previousSeconds, weekly] = await Promise.all([
     fetchKimaiStaff(),
-    fetchWeeklySeconds(week),
+    fetchSecondsBetween(period.from, period.to),
+    fetchSecondsBetween(previous.from, previous.to),
+    period.mode === "week" ? fetchWeeklySeconds(week) : new Map<number, Map<string, number>>(),
   ]);
 
   const inScope = people
@@ -104,18 +109,29 @@ export async function GET(request: Request) {
       return true;
     });
 
-  const rowFor = (week: string) =>
-    inScope.map(({ person, unit }) => buildStaffRow(person, weekly.get(person.id), week, unit));
+  const staff = inScope
+    .map(({ person, unit }) =>
+      buildStaffRow(person, weekly.get(person.id), week, unit, {
+        seconds: seconds.get(person.id) ?? 0,
+        expectedHours,
+      }),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
 
-  const staff = rowFor(week).sort((a, b) => a.name.localeCompare(b.name));
+  const previousStaff = inScope.map(({ person, unit }) =>
+    buildStaffRow(person, undefined, week, unit, {
+      seconds: previousSeconds.get(person.id) ?? 0,
+      expectedHours: previousExpectedHours,
+    }),
+  );
 
   const body: OverviewResponse = {
     scope,
-    week,
-    weeks,
+    period,
+    bounds,
     staff,
     compliance: averageCompliance(staff),
-    previousCompliance: averageCompliance(rowFor(addWeeks(week, -1))),
+    previousCompliance: averageCompliance(previousStaff),
     departments: scope.kind === "division" ? departmentBreakdown(staff) : [],
   };
   return NextResponse.json(body);

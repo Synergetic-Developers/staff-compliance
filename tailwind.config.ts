@@ -32,6 +32,7 @@ const config: Config = {
         low: "var(--color-low)",
         delta: "var(--color-delta)",
         chip: "var(--color-chip)",
+        "card-tint": "var(--color-card-tint)",
         "title-icon": "var(--color-title-icon)",
         "bar-high": "var(--color-bar-high)",
         "bar-ok": "var(--color-bar-ok)",
@@ -62,10 +63,14 @@ const config: Config = {
         success: {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
+          bg: "var(--color-success-bg)",
+          fg: "var(--color-success-fg)",
         },
         warning: {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
+          bg: "var(--color-warning-bg)",
+          fg: "var(--color-warning-fg)",
         },
         muted: {
           DEFAULT: "hsl(var(--muted))",
