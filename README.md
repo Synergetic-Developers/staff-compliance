@@ -14,7 +14,8 @@ cp .env.example .env   # fill every blank value (openssl rand -hex 32)
 docker compose up -d --build
 ```
 
-- Kimai: http://localhost:8001 (admin = `KIMAI_ADMIN_EMAIL` / `KIMAI_ADMIN_PASSWORD`)
+- Kimai: http://localhost:8001, username **`admin`**, password `KIMAI_ADMIN_PASSWORD`. On every start compose resets
+  `admin`'s password to that value (the seeded dump's own `admin` has a scrubbed password).
 - Dashboard: http://localhost:3000
 
 Both host ports bind to `127.0.0.1` only. Public access goes through Caddy: `kimai` and `dashboard` join the
@@ -75,8 +76,9 @@ TRUNCATE kimai2_sessions;
 DELETE FROM kimai2_user_preferences WHERE name='__pw_reset__';
 ```
 
-Every Kimai password is scrubbed, so users must reset theirs (or an admin sets them via
-`docker compose exec kimai /opt/kimai/bin/console kimai:user:password <username>`).
+Every Kimai password is scrubbed, so users must reset theirs, or an admin sets them via
+`docker compose exec -u www-data kimai /opt/kimai/bin/console kimai:user:password <username>`. `admin` is reset
+from `KIMAI_ADMIN_PASSWORD` automatically.
 
 **Refreshing the staff seed** from the local DB (credentials from `dashboard/.env`):
 
