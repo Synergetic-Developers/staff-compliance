@@ -74,6 +74,22 @@ jobs:
     needs: build-and-push
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout merge commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      # The server holds only docker-compose.yml, .env and (optionally) the seed dumps, so ship the compose file.
+      - name: Copy docker-compose.yml to the server
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_SSH_PORT || 22 }}
+          source: docker-compose.yml
+          target: ${{ secrets.VPS_APP_DIR || '/root/www/staff-compliance' }}
+
       - name: Restart the stack over SSH
         uses: appleboy/ssh-action@v1.2.0
         env:
@@ -96,12 +112,9 @@ jobs:
               exit 1
             fi
             cd "$APP_DIR"
-
-            # Compose file, init scripts and docs come from git; .env and the gitignored seed dumps stay untouched.
-            if [ -d .git ]; then
-              echo "==> Updating repository to origin/main"
-              git fetch origin main
-              git reset --hard origin/main
+            if [ ! -f .env ]; then
+              echo "Error: $APP_DIR/.env is missing (copy .env.example from the repo and fill it in)."
+              exit 1
             fi
 
             echo "==> Logging in to Docker Hub"

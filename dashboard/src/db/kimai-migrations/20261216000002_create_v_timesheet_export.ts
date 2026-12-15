@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Knex } from "knex";
 
-// Shared with kimai-db init, so compose and this migration create the same view.
+// Kept as a plain .sql file so it can also be run by hand against the Kimai DB.
 const VIEW_SQL = path.resolve(process.cwd(), "src/db/sql/v_timesheet_export.sql");
 
 /**

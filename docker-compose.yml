@@ -13,20 +13,32 @@ services:
       MYSQL_DATABASE: ${KIMAI_DB_NAME:-kimai}
       MYSQL_USER: ${KIMAI_DB_USER:-kimai}
       MYSQL_PASSWORD: ${KIMAI_DB_PASSWORD:?set in .env}
-      # Used by kimai-db/ensure-dashboard-user.sh (post_start below)
+      # Used by the post_start hook below
       DASHBOARD_RO_USER: ${KIMAI_DB_RO_USER:-dashboard_ro}
       DASHBOARD_RO_PASSWORD: ${KIMAI_DB_RO_PASSWORD:?set in .env}
     command: --default-storage-engine=innodb --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     volumes:
       - kimai-db-data:/var/lib/mysql
-      # First init only, in order: 00 Kimai data, 01 staff, 02 export view.
-      # 00/01 are local dumps (gitignored); without them Kimai starts empty.
+      # Optional seed dumps (00-kimai-seed.sql, 01-staff.sql), loaded only on the volume's first init.
+      # Without them Kimai starts empty; the dashboard's Kimai migrations add `staff` and the export view either way.
       - ./kimai-db/init:/docker-entrypoint-initdb.d:ro
-      - ./dashboard/src/db/sql:/kimai-sql:ro
-      - ./kimai-db/ensure-dashboard-user.sh:/usr/local/bin/ensure-dashboard-user.sh:ro
-    # Every start (not just first init): the dashboard's read-only user always matches KIMAI_DB_RO_PASSWORD in .env.
+    # Every start, not just first init: create the dashboard's SELECT-only user or reset its password from .env.
+    # Inline (no script file) so the server needs only this file and .env. Retries until root can log in.
     post_start:
-      - command: ["sh", "/usr/local/bin/ensure-dashboard-user.sh"]
+      - command:
+          - sh
+          - -c
+          - |
+            q() { printf '%s' "$$1" | sed -e 's/\\/\\\\/g' -e "s/'/''/g"; }
+            u=$$(q "$$DASHBOARD_RO_USER"); p=$$(q "$$DASHBOARD_RO_PASSWORD")
+            sql="CREATE USER IF NOT EXISTS '$$u'@'%' IDENTIFIED BY '$$p'; ALTER USER '$$u'@'%' IDENTIFIED BY '$$p'; GRANT SELECT ON \`$$MYSQL_DATABASE\`.* TO '$$u'@'%';"
+            i=0
+            until MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql -uroot -e "$$sql" 2>/dev/null; do
+              i=$$((i + 1))
+              if [ "$$i" -ge 90 ]; then echo "kimai-db: could not set up $$DASHBOARD_RO_USER" >&2; exit 1; fi
+              sleep 2
+            done
+            echo "kimai-db: $$DASHBOARD_RO_USER ready"
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin -uroot -p$$MYSQL_ROOT_PASSWORD ping -h 127.0.0.1 --silent"]
       interval: 10s
