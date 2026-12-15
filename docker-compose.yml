@@ -13,16 +13,20 @@ services:
       MYSQL_DATABASE: ${KIMAI_DB_NAME:-kimai}
       MYSQL_USER: ${KIMAI_DB_USER:-kimai}
       MYSQL_PASSWORD: ${KIMAI_DB_PASSWORD:?set in .env}
-      # Used by kimai-db/init/03-dashboard-readonly.sh
+      # Used by kimai-db/ensure-dashboard-user.sh (post_start below)
       DASHBOARD_RO_USER: ${KIMAI_DB_RO_USER:-dashboard_ro}
       DASHBOARD_RO_PASSWORD: ${KIMAI_DB_RO_PASSWORD:?set in .env}
     command: --default-storage-engine=innodb --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     volumes:
       - kimai-db-data:/var/lib/mysql
-      # First init only, in order: 00 Kimai data, 01 staff, 02 export view, 03 dashboard read-only user.
+      # First init only, in order: 00 Kimai data, 01 staff, 02 export view.
       # 00/01 are local dumps (gitignored); without them Kimai starts empty.
       - ./kimai-db/init:/docker-entrypoint-initdb.d:ro
       - ./dashboard/src/db/sql:/kimai-sql:ro
+      - ./kimai-db/ensure-dashboard-user.sh:/usr/local/bin/ensure-dashboard-user.sh:ro
+    # Every start (not just first init): the dashboard's read-only user always matches KIMAI_DB_RO_PASSWORD in .env.
+    post_start:
+      - command: ["sh", "/usr/local/bin/ensure-dashboard-user.sh"]
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin -uroot -p$$MYSQL_ROOT_PASSWORD ping -h 127.0.0.1 --silent"]
       interval: 10s

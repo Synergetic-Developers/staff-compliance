@@ -57,7 +57,7 @@ On a **fresh** `kimai-db` volume, MySQL runs `kimai-db/init/` in order:
 | `00-kimai-seed.sql` | Kimai data dump, **sanitized** (below) | No (gitignored) |
 | `01-staff.sql` | `staff` table + rows, dumped from the local Kimai DB | No (gitignored) |
 | `02-v_timesheet_export.sh` | Creates the view from `dashboard/src/db/sql/v_timesheet_export.sql` | Yes |
-| `03-dashboard-readonly.sh` | SELECT-only user for the dashboard | Yes |
+| _(not an init script)_ `kimai-db/ensure-dashboard-user.sh` | Creates the dashboard's SELECT-only user, or resets its password from `.env`, on **every** `kimai-db` start | Yes |
 
 So `docker compose up` gives Kimai its data, the `staff` table and the view without the dashboard. On boot Kimai
 migrates the dump forward to its image version. Without the two dumps, Kimai starts empty, and the dashboard's Kimai
