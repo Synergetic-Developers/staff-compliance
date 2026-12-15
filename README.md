@@ -85,3 +85,27 @@ from `KIMAI_ADMIN_PASSWORD` automatically.
 ```bash
 mysqldump -h "$KIMAI_DB_HOST" -u "$KIMAI_DB_USER" -p --no-tablespaces --skip-triggers "$KIMAI_DB_NAME" staff > kimai-db/init/01-staff.sql
 ```
+
+## Deployment (GitHub Actions)
+
+`.github/workflows/deploy.yml` runs **only when a pull request into `main` is merged**:
+
+1. **Tests**: `test.yml` (typecheck, lint, vitest), which also runs on every pull request.
+2. **Build & push**: builds `dashboard/` and pushes `<DOCKERHUB_USERNAME>/synergetic-staff-compliance:latest` and `:<merge sha>` to Docker Hub.
+3. **Deploy**: SSHes to the server with the private key, updates the checkout to `origin/main`, then
+   `docker compose pull` → `docker compose down` → `docker compose up -d --wait`, with the dashboard pinned to the merge sha.
+   The dashboard runs its migrations on start, so there is no separate migrate step.
+
+**Repository secrets** (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | Docker Hub account and access token (read/write) |
+| `VPS_HOST`, `VPS_USERNAME`, `VPS_SSH_KEY` | Server address, SSH user, private key (its public key in the user's `~/.ssh/authorized_keys`) |
+| `VPS_SSH_PORT` | Optional, default `22` |
+| `VPS_APP_DIR` | Optional, default `/root/www/staff-compliance` |
+| `APP_URL` | Public dashboard URL, e.g. `https://compliance.example.com` (baked into the image) |
+
+**One-time server setup** in `VPS_APP_DIR`: clone this repo, create `.env` from `.env.example` (same `APP_URL`), copy the
+gitignored seed dumps into `kimai-db/init/`, and make sure the `internet-facing` network exists. The deploy never touches
+`.env`, the dumps or the volumes (`down` keeps volumes).

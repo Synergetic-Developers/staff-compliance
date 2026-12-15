@@ -1,0 +1,132 @@
+name: Deploy to Production
+
+# Runs only when a pull request into main is merged (a closed-but-unmerged PR skips every job).
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# Never run two deploys against the server at once; a newer merge waits for the running one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  DASHBOARD_IMAGE: ${{ secrets.DOCKERHUB_USERNAME || 'wanyungu' }}/synergetic-staff-compliance
+  IMAGE_TAG: ${{ github.event.pull_request.merge_commit_sha }}
+
+jobs:
+  test:
+    name: Tests
+    if: github.event.pull_request.merged == true
+    uses: ./.github/workflows/test.yml
+
+  build-and-push:
+    name: Build & Push Docker Image
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout merge commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      # NEXT_PUBLIC_* are baked into the client bundle, so a missing URL would ship localhost links.
+      - name: Check APP_URL secret
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "::error::Set the APP_URL secret (public dashboard URL, e.g. https://compliance.example.com)"
+            exit 1
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push dashboard image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./dashboard
+          file: ./dashboard/Dockerfile
+          push: true
+          build-args: |
+            NEXT_PUBLIC_APP_URL=${{ secrets.APP_URL }}
+            NEXT_PUBLIC_API_URL=${{ secrets.APP_URL }}/api
+          tags: |
+            ${{ env.DASHBOARD_IMAGE }}:latest
+            ${{ env.DASHBOARD_IMAGE }}:${{ env.IMAGE_TAG }}
+          cache-from: type=registry,ref=${{ env.DASHBOARD_IMAGE }}:buildcache
+          cache-to: type=registry,ref=${{ env.DASHBOARD_IMAGE }}:buildcache,mode=max
+
+  deploy:
+    name: Deploy to VPS
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restart the stack over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          APP_DIR: ${{ secrets.VPS_APP_DIR || '/root/www/staff-compliance' }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_SSH_PORT || 22 }}
+          script_stop: true
+          envs: APP_DIR,DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,DASHBOARD_IMAGE,IMAGE_TAG
+          script: |
+            set -e
+            echo "==> Deploying Staff Compliance ($IMAGE_TAG)"
+
+            if [ ! -d "$APP_DIR" ]; then
+              echo "Error: $APP_DIR does not exist on the server."
+              exit 1
+            fi
+            cd "$APP_DIR"
+
+            # Compose file, init scripts and docs come from git; .env and the gitignored seed dumps stay untouched.
+            if [ -d .git ]; then
+              echo "==> Updating repository to origin/main"
+              git fetch origin main
+              git reset --hard origin/main
+            fi
+
+            echo "==> Logging in to Docker Hub"
+            echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+
+            # DASHBOARD_IMAGE / IMAGE_TAG pin the dashboard to the image this run just pushed.
+            export DASHBOARD_IMAGE IMAGE_TAG
+
+            # Pull before stopping anything, so downtime is only the restart.
+            echo "==> Pulling images"
+            docker compose pull
+
+            echo "==> Stopping the stack"
+            docker compose down --remove-orphans
+
+            # The dashboard entrypoint runs the Knex migrations before it starts serving.
+            echo "==> Starting the stack"
+            docker compose up -d --no-build --wait --wait-timeout 600 || {
+              docker compose ps
+              docker compose logs --tail=100 dashboard kimai
+              exit 1
+            }
+
+            docker logout
+            echo "==> Pruning dangling images"
+            docker image prune -f
+
+            echo "==> Deployed $IMAGE_TAG"

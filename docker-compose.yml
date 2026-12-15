@@ -82,6 +82,8 @@ services:
     networks: [dashboard]
 
   dashboard:
+    # The deploy pipeline pushes this image and pins IMAGE_TAG to the merge commit; locally `up --build` builds it.
+    image: ${DASHBOARD_IMAGE:-wanyungu/synergetic-staff-compliance}:${IMAGE_TAG:-latest}
     build:
       context: ./dashboard
       args:
