@@ -1,24 +1,8 @@
-# Dependencies
-node_modules/
-.pnp
-.pnp.*
-
-# Next.js
-.next/
-out/
-build/
-dist/
-next-env.d.ts
-*.tsbuildinfo
-
-# Environment
 .env
 .env*.local
 !.env.example
-
-# Testing
-coverage/
-
-# Misc
 .DS_Store
-*.log
+
+# Kimai DB dumps (real staff data, password hashes, API tokens): never commit
+kimai-db/init/*.sql
+kimai-db/init/*.sql.gz
