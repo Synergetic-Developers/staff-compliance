@@ -110,16 +110,14 @@ jobs:
             # DASHBOARD_IMAGE / IMAGE_TAG pin the dashboard to the image this run just pushed.
             export DASHBOARD_IMAGE IMAGE_TAG
 
-            # Pull before stopping anything, so downtime is only the restart.
             echo "==> Pulling images"
             docker compose pull
 
-            echo "==> Stopping the stack"
-            docker compose down --remove-orphans
-
+            # No `down`: up -d recreates only containers whose image or config changed (normally just the
+            # dashboard, whose tag is new every deploy), so Kimai and the databases keep running.
             # The dashboard entrypoint runs the Knex migrations before it starts serving.
-            echo "==> Starting the stack"
-            docker compose up -d --no-build --wait --wait-timeout 600 || {
+            echo "==> Updating changed containers"
+            docker compose up -d --no-build --remove-orphans --wait --wait-timeout 600 || {
               docker compose ps
               docker compose logs --tail=100 dashboard kimai
               exit 1

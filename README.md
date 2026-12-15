@@ -93,7 +93,8 @@ mysqldump -h "$KIMAI_DB_HOST" -u "$KIMAI_DB_USER" -p --no-tablespaces --skip-tri
 1. **Tests**: `test.yml` (typecheck, lint, vitest), which also runs on every pull request.
 2. **Build & push**: builds `dashboard/` and pushes `<DOCKERHUB_USERNAME>/synergetic-staff-compliance:latest` and `:<merge sha>` to Docker Hub.
 3. **Deploy**: SSHes to the server with the private key, updates the checkout to `origin/main`, then
-   `docker compose pull` → `docker compose down` → `docker compose up -d --wait`, with the dashboard pinned to the merge sha.
+   `docker compose pull` → `docker compose up -d --wait`, with the dashboard pinned to the merge sha. There is no `down`:
+   only containers whose image or config changed are recreated (normally just the dashboard), so Kimai stays up.
    The dashboard runs its migrations on start, so there is no separate migrate step.
 
 **Repository secrets** (Settings → Secrets and variables → Actions):
@@ -108,4 +109,4 @@ mysqldump -h "$KIMAI_DB_HOST" -u "$KIMAI_DB_USER" -p --no-tablespaces --skip-tri
 
 **One-time server setup** in `VPS_APP_DIR`: clone this repo, create `.env` from `.env.example` (same `APP_URL`), copy the
 gitignored seed dumps into `kimai-db/init/`, and make sure the `internet-facing` network exists. The deploy never touches
-`.env`, the dumps or the volumes (`down` keeps volumes).
+`.env`, the dumps or the volumes.
