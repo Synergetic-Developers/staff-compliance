@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { OverviewPage } from "@/components/overview/OverviewPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { decodeProjectName } from "@/lib/project-detail";
 
 export default async function DivisionOverviewPage({
   params,
@@ -10,7 +11,7 @@ export default async function DivisionOverviewPage({
   const { id } = await params;
   return (
     <Suspense fallback={<PageSkeleton label="Loading overview" heights={[420]} breadcrumb />}>
-      <OverviewPage divisionId={id} />
+      <OverviewPage divisionId={decodeProjectName(id)} />
     </Suspense>
   );
 }

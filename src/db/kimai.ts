@@ -3,6 +3,7 @@ import { db } from "./knex";
 import { addDays, addWeeks, LOOKBACK_WEEKS, type KimaiStaff } from "@/lib/overview";
 import type { ProjectDayRow } from "@/lib/project-detail";
 import type { ProjectUsage } from "@/lib/projects";
+import type { WorkloadPerson } from "@/lib/workload";
 
 /**
  * Seconds per project per user between two dates (`to` inclusive), plus the number of
@@ -40,38 +41,38 @@ export async function fetchProjectUsage(
   };
 }
 
-/** Active, non-system Kimai users with their team ids. */
+/** Active, non-system Kimai users with their division and department from the staff table. */
 export async function fetchKimaiStaff(): Promise<KimaiStaff[]> {
-  const [users, memberships] = await Promise.all([
-    db(table("kimai2_users", "u"))
-      .where({ "u.enabled": 1, "u.system_account": 0 })
-      .whereNot("u.roles", "like", "%ROLE_SUPER_ADMIN%")
-      .select<
-        {
-          id: number;
-          email: string;
-          name: string;
-          title: string | null;
-          registeredOn: string | null;
-        }[]
-      >(
-        "u.id",
-        "u.email",
-        db.raw("coalesce(nullif(u.alias, ''), u.username) as name"),
-        db.raw("nullif(u.title, '') as title"),
-        db.raw("date_format(u.registration_date, '%Y-%m-%d') as registeredOn"),
-      ),
-    db(table("kimai2_users_teams", "ut")).select<{ userId: number; teamId: number }[]>(
-      "ut.user_id as userId",
-      "ut.team_id as teamId",
-    ),
-  ]);
+  return staffQuery();
+}
 
-  const teamsByUser = new Map<number, number[]>();
-  for (const m of memberships) {
-    teamsByUser.set(m.userId, [...(teamsByUser.get(m.userId) ?? []), m.teamId]);
-  }
-  return users.map((u) => ({ ...u, teamIds: teamsByUser.get(u.id) ?? [] }));
+/** fetchKimaiStaff plus the staff-table columns the Workload page groups and labels by. */
+export async function fetchWorkloadStaff(): Promise<WorkloadPerson[]> {
+  return staffQuery().select(
+    db.raw("nullif(trim(s.`Job Title`), '') as jobTitle"),
+    db.raw("nullif(trim(s.`Executing Division`), '') as executingDivision"),
+    db.raw("nullif(trim(s.`Duty Station`), '') as dutyStation"),
+    db.raw("nullif(trim(s.Subsidiary), '') as subsidiary"),
+    db.raw("nullif(trim(s.TimeApprover), '') as timeApprover"),
+    db.raw("nullif(trim(s.`Division Lead`), '') as divisionLead"),
+  ) as unknown as Promise<WorkloadPerson[]>;
+}
+
+function staffQuery() {
+  return db(table("kimai2_users", "u"))
+    // COLLATE: the staff table may be imported with a different collation than Kimai's
+    .leftJoin(table("staff", "s"), db.raw("lower(trim(s.Email)) COLLATE utf8mb4_unicode_ci = lower(trim(u.email))"))
+    .where({ "u.enabled": 1, "u.system_account": 0 })
+    .whereNot("u.roles", "like", "%ROLE_SUPER_ADMIN%")
+    .select<KimaiStaff[]>(
+      "u.id",
+      "u.email",
+      db.raw("coalesce(nullif(u.alias, ''), u.username) as name"),
+      db.raw("nullif(u.title, '') as title"),
+      db.raw("date_format(u.registration_date, '%Y-%m-%d') as registeredOn"),
+      db.raw("nullif(trim(s.Division), '') as division"),
+      db.raw("nullif(trim(s.Department), '') as department"),
+    );
 }
 
 /** Seconds of work logged per user between two dates (`to` inclusive). Running timers count as 0. */
@@ -86,6 +87,31 @@ export async function fetchSecondsBetween(from: string, to: string): Promise<Map
       db.raw("sum(ts.duration) as seconds"),
     );
   return new Map(rows.map((r) => [r.userId, Number(r.seconds) || 0]));
+}
+
+/** Seconds of work logged per user per day (keyed "YYYY-MM-DD") between two dates, `to` inclusive. */
+export async function fetchDailySeconds(
+  from: string,
+  to: string,
+): Promise<Map<number, Map<string, number>>> {
+  const rows = await db(table("kimai2_timesheet", "ts"))
+    .where("ts.category", "work")
+    .where("ts.date_tz", ">=", from)
+    .where("ts.date_tz", "<", addDays(to, 1))
+    .groupBy("ts.user", "day")
+    .select<{ userId: number; day: string; seconds: string | number }[]>(
+      "ts.user as userId",
+      db.raw("date_format(ts.date_tz, '%Y-%m-%d') as day"),
+      db.raw("sum(ts.duration) as seconds"),
+    );
+
+  const byUser = new Map<number, Map<string, number>>();
+  for (const r of rows) {
+    const days = byUser.get(r.userId) ?? new Map<string, number>();
+    days.set(r.day, Number(r.seconds) || 0);
+    byUser.set(r.userId, days);
+  }
+  return byUser;
 }
 
 /**
@@ -152,4 +178,22 @@ export async function fetchProjectSeries(
       billableSeconds: Number(r.billableSeconds) || 0,
     })),
   };
+}
+
+/**
+ * Distinct project names containing `term`. With `userIds`, only projects one of those users has
+ * logged time on, so a lead can't discover projects outside their units. Capped, as the caller ranks and trims.
+ */
+export async function searchProjectNames(term: string, userIds: number[] | null): Promise<string[]> {
+  const rows = await db(table("kimai2_projects", "p"))
+    .whereRaw("p.name like ?", [`%${term.replace(/[\\%_]/g, "\\$&")}%`])
+    .modify((qb) => {
+      if (userIds) {
+        qb.whereExists(db(table("kimai2_timesheet", "ts")).whereRaw("ts.project_id = p.id").whereIn("ts.user", userIds));
+      }
+    })
+    .distinct<{ name: string }[]>("p.name")
+    .orderBy("p.name")
+    .limit(50);
+  return rows.map((r) => r.name);
 }

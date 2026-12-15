@@ -2,19 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db/knex";
 import {
+  fetchDailySeconds,
   fetchKimaiStaff,
   fetchProjectUsage,
   fetchSecondsBetween,
-  fetchWeeklySeconds,
 } from "@/db/kimai";
 import { fetchOrgUnits } from "@/db/org";
 import { requireSession } from "@/lib/auth-server";
-import {
-  buildTrend,
-  meanCompliance,
-  TREND_HISTORY_WEEKS,
-  type DashboardResponse,
-} from "@/lib/dashboard";
+import { buildTrend, meanCompliance, periodCompliance, type DashboardResponse } from "@/lib/dashboard";
 import {
   buildStaffRow,
   COMPLIANT_PERCENT,
@@ -23,10 +18,11 @@ import {
   mondayOf,
   resolveOrg,
 } from "@/lib/overview";
-import { lastFullWeek, periodExpectedHours, shiftPeriod } from "@/lib/period";
+import { periodExpectedHours, shiftPeriod, yearEarlier } from "@/lib/period";
 import { periodQueryShape, requestPeriod } from "@/lib/period-query";
 import { buildProjects } from "@/lib/projects";
 import { hasAnyRole } from "@/lib/roles";
+import { periodsEnding } from "@/lib/workload";
 
 const TOP_PROJECTS = 10;
 
@@ -50,8 +46,8 @@ export async function GET(request: Request) {
   const { period, bounds } = requested;
   const previous = shiftPeriod(period, -1);
   const expectedHours = periodExpectedHours(period);
-  // The weekly trend ends at the last full week, so a day or month still in progress isn't drawn half-empty.
-  const trendWeek = lastFullWeek(period, bounds);
+  // The trend steps by the selected mode (day, week or month); the oldest point's year-earlier twin bounds the query.
+  const trendFrom = yearEarlier(periodsEnding(period)[0]).from;
 
   // Same visibility rule as the overview: admin/exco see everyone, leads see their own units.
   const user = session.user;
@@ -63,9 +59,9 @@ export async function GET(request: Request) {
   }
 
   const org = await fetchOrgUnits(db);
-  const [people, weekly, seconds, previousSeconds, { usage }] = await Promise.all([
+  const [people, daily, seconds, previousSeconds, { usage }] = await Promise.all([
     fetchKimaiStaff(),
-    fetchWeeklySeconds(trendWeek, TREND_HISTORY_WEEKS),
+    fetchDailySeconds(trendFrom, period.to),
     fetchSecondsBetween(period.from, period.to),
     fetchSecondsBetween(previous.from, previous.to),
     fetchProjectUsage(period.from, period.to),
@@ -73,7 +69,7 @@ export async function GET(request: Request) {
 
   // Only people the viewer may see count towards any figure on the page.
   const visible = people
-    .map((person) => ({ person, unit: resolveOrg(person.teamIds, org) }))
+    .map((person) => ({ person, unit: resolveOrg(person, org) }))
     .filter(
       ({ unit }) =>
         seesAll ||
@@ -83,7 +79,7 @@ export async function GET(request: Request) {
   const scoped = visible.map(({ person }) => person);
 
   const rows = visible.map(({ person, unit }) =>
-    buildStaffRow(person, weekly.get(person.id), mondayOf(period.to), unit, {
+    buildStaffRow(person, undefined, mondayOf(period.to), unit, {
       seconds: seconds.get(person.id) ?? 0,
       expectedHours,
     }),
@@ -111,7 +107,11 @@ export async function GET(request: Request) {
       previous.to,
       periodExpectedHours(previous),
     ),
-    trend: buildTrend(scoped, weekly, trendWeek),
+    trend: buildTrend(
+      period,
+      (p) => periodCompliance(scoped, daily, p),
+      (p) => periodCompliance(scoped, daily, yearEarlier(p)),
+    ),
     divisions,
     departments: departmentBreakdown(rows),
     projects,

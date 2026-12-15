@@ -52,11 +52,11 @@ export function weekOptions(today: string, count = LOOKBACK_WEEKS): string[] {
   return Array.from({ length: count }, (_, i) => addWeeks(latest, -i));
 }
 
-// ---- Org units: Kimai teams. Divisions are a fixed set of team names; every other team
-// is a department whose division is the one most of its members belong to.
+// ---- Org units: the divisions and departments written in the staff table. A unit's id is its
+// (trimmed) name, so stored role grants and profiles stay readable. Matching ignores case.
 
 export interface OrgUnit {
-  id: string; // Kimai team id, as a string
+  id: string; // the unit's name, as written in the staff table
   name: string;
   divisionId?: string | null;
 }
@@ -66,69 +66,53 @@ export interface OrgUnits {
   departments: OrgUnit[];
 }
 
-const normalize = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+/** Staff cells are typed by hand, so "Electrical " and "electrical" are the same unit. */
+const unitKey = (name: string | null) => name?.trim().toLowerCase() ?? null;
 
-// shortcut: divisions are matched by team name, since Kimai has no hierarchy; revisit if it gains one.
-const DIVISION_TEAMS = new Set([
-  "mechanical",
-  "civil and infrastructure",
-  "development management",
-  "electrical",
-  "corporate services",
-  "transition lifecycle management",
-  "ceo s office",
-]);
+/** One staff-table (division, department) pair and how many people carry it. */
+export interface StaffUnitRow {
+  division: string | null;
+  department: string | null;
+  staff: number;
+}
 
-export function deriveOrgUnits(
-  teams: readonly { id: number; name: string }[],
-  memberships: readonly { userId: number; teamId: number }[],
-): OrgUnits {
+export function deriveOrgUnits(rows: readonly StaffUnitRow[]): OrgUnits {
   const byName = (a: OrgUnit, b: OrgUnit) => a.name.localeCompare(b.name);
-  const isDivision = (t: { name: string }) => DIVISION_TEAMS.has(normalize(t.name));
-  const divisions = teams
-    .filter(isDivision)
-    .map((t) => ({ id: String(t.id), name: t.name }))
-    .sort(byName);
-  const divisionIds = new Set(divisions.map((d) => d.id));
+  const first = new Map<string, string>(); // key -> first spelling seen
+  const spell = (name: string) => first.get(unitKey(name)!) ?? (first.set(unitKey(name)!, name), name);
 
-  const teamsByUser = new Map<number, string[]>();
-  for (const m of memberships) {
-    teamsByUser.set(m.userId, [...(teamsByUser.get(m.userId) ?? []), String(m.teamId)]);
+  const divisionNames = new Set<string>();
+  // department -> division -> people, to pick the division most of its people sit in
+  const votes = new Map<string, Map<string, number>>();
+  for (const r of rows) {
+    const division = r.division && spell(r.division);
+    const department = r.department && spell(r.department);
+    if (division) divisionNames.add(division);
+    if (department) {
+      const v = votes.get(department) ?? new Map<string, number>();
+      if (division) v.set(division, (v.get(division) ?? 0) + r.staff);
+      votes.set(department, v);
+    }
   }
 
-  const departments = teams
-    .filter((t) => !isDivision(t))
-    .map((t) => {
-      const votes = new Map<string, number>();
-      for (const ids of teamsByUser.values()) {
-        if (!ids.includes(String(t.id))) continue;
-        for (const id of ids) if (divisionIds.has(id)) votes.set(id, (votes.get(id) ?? 0) + 1);
-      }
-      const [parent] = [...votes.entries()].sort(
-        (a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]),
-      )[0] ?? [null];
-      return { id: String(t.id), name: t.name, divisionId: parent };
+  const divisions = [...divisionNames].map((name) => ({ id: name, name })).sort(byName);
+  const departments = [...votes]
+    .map(([name, v]) => {
+      const [parent] = [...v].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] ?? [null];
+      return { id: name, name, divisionId: parent };
     })
     .sort(byName);
-
   return { divisions, departments };
 }
 
 export function resolveOrg(
-  teamIds: readonly number[],
+  person: Pick<KimaiStaff, "division" | "department">,
   org: OrgUnits,
 ): { division: OrgUnit | null; department: OrgUnit | null } {
-  const ids = new Set(teamIds.map(String));
-  const department = org.departments.find((d) => ids.has(d.id)) ?? null;
+  const find = (units: OrgUnit[], name: string | null) => units.find((u) => unitKey(u.id) === unitKey(name)) ?? null;
+  const department = find(org.departments, person.department);
   const division =
-    org.divisions.find((d) => ids.has(d.id)) ??
-    (department?.divisionId ? org.divisions.find((d) => d.id === department.divisionId) : null) ??
-    null;
+    find(org.divisions, person.division) ?? (department?.divisionId ? find(org.divisions, department.divisionId) : null);
   return { division, department };
 }
 
@@ -140,7 +124,9 @@ export interface KimaiStaff {
   name: string;
   title: string | null;
   registeredOn: string | null; // YYYY-MM-DD
-  teamIds: number[];
+  /** From the staff table, matched on email; null when the user has no staff row or the cell is blank. */
+  division: string | null;
+  department: string | null;
 }
 
 export interface StaffRow {
@@ -159,7 +145,7 @@ export interface StaffRow {
 
 /** Seconds logged → whole-percent of the target (floored so 69.9% is never shown as 70%). The target defaults to one week. */
 export const toPercent = (seconds: number, expectedHours = EXPECTED_HOURS) =>
-  Math.floor((seconds * 100) / (expectedHours * 3600));
+  expectedHours > 0 ? Math.floor((seconds * 100) / (expectedHours * 3600)) : 0; // 0 hours: a holiday
 
 /** Bar colour band: High 100%+, Ok 70–99%, Low below 70% (matches the Figma legend). */
 export const complianceBand = (percent: number): "high" | "ok" | "low" =>

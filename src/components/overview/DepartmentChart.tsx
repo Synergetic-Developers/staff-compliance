@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { SectionTitle } from "@/components/overview/SectionTitle";
 import { BarChart } from "@/components/icons/figma";
@@ -59,6 +61,7 @@ interface DepartmentChartProps {
 }
 
 export function DepartmentChart({ departments }: DepartmentChartProps) {
+  const query = useSearchParams().toString(); // keeps the selected period on the department page
   const height = departments.length * ROW - 11;
   return (
     <section>
@@ -69,35 +72,41 @@ export function DepartmentChart({ departments }: DepartmentChartProps) {
 
       {/* Chart top sits 31px under the heading; the "100%" caption is 20px above it. */}
       <div className="relative mt-[31px] w-full" style={{ height }}>
-        <p className="absolute -top-5 right-0 whitespace-nowrap text-[11px] leading-[normal] text-ink-muted">100%</p>
+        <p className="absolute -top-5 right-0 whitespace-nowrap text-[11px] font-medium leading-[normal] text-ink-muted">100%</p>
 
         <ul>
           {departments.map((d, i) => (
-            <li key={d.id} className="absolute inset-x-0 h-12" style={{ top: i * ROW }}>
+            <li key={d.id} className="group absolute inset-x-0 h-12" style={{ top: i * ROW }}>
               <p
-                className="absolute left-0 top-[-6.5px] h-[17px] overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-medium leading-[normal] text-ink"
+                className="absolute left-0 top-[-6.5px] h-[17px] overflow-hidden text-ellipsis whitespace-nowrap text-[12px] leading-[normal] text-[#666661] group-hover:underline"
                 style={{ width: LABEL_WIDTH }}
-                title={d.name}
               >
                 {d.name}
               </p>
-              <span className="absolute left-0 top-[11.5px] whitespace-nowrap rounded-full bg-field px-2 py-0.5 text-[12px] leading-[normal] text-ink">
+              <span className="absolute left-0 top-[11.5px] whitespace-nowrap py-0.5 text-[12px] leading-[normal] text-[#94948f]">
                 {d.staffCount} staff
               </span>
               <div
                 role="img"
                 aria-label={`${d.name}: ${d.compliance}% compliance`}
-                className={`absolute top-1 flex h-8 items-center justify-end pr-[7px] ${BAR_COLOUR[complianceBand(d.compliance)]}`}
+                className={`absolute top-1 flex h-8 items-center justify-end pr-4 ${BAR_COLOUR[complianceBand(d.compliance)]}`}
                 style={{
                   left: BAR_LEFT,
                   width: `calc((100% - ${TRACK_RESERVE}px) * ${Math.min(d.compliance, 100) / 100})`,
                 }}
               >
-                <span className="whitespace-nowrap text-2xl font-light leading-[normal] tracking-[-0.6px] text-ink">
+                <span className={`whitespace-nowrap text-[15px] font-medium leading-[normal] tracking-[-0.2px] ${complianceBand(d.compliance) === "low" ? "text-[#b24f4a]" : "text-ink"}`}>
                   {d.compliance}%
                 </span>
               </div>
               <div className="absolute inset-x-0 top-9 h-px bg-line" />
+              {/* Covers the whole row so the label and bar both open the department. */}
+              <Link
+                href={`/overview/departments/${encodeURIComponent(d.id)}${query ? `?${query}` : ""}`}
+                aria-label={`${d.name} department`}
+                title={d.name}
+                className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
             </li>
           ))}
         </ul>

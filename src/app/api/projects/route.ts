@@ -46,7 +46,7 @@ export async function GET(request: Request) {
 
   const divisionOf = new Map<number, string | null>();
   for (const person of people) {
-    const { division, department } = resolveOrg(person.teamIds, org);
+    const { division, department } = resolveOrg(person, org);
     const visible =
       seesAll ||
       (division !== null && ownDivisions.has(division.id)) ||

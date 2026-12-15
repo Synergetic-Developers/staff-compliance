@@ -1,57 +1,74 @@
 import { TrendingUp } from "@/components/icons/figma";
 import { SectionTitle } from "@/components/overview/SectionTitle";
 import type { TrendPoint } from "@/lib/dashboard";
-import { isoWeekNumber } from "@/lib/overview";
+import type { PeriodMode } from "@/lib/period";
 import { cn } from "@/lib/utils";
 
 type Series = "thisYear" | "lastYear";
 
 const STEP = 25;
-const LEGEND: { key: Series; label: string; dot: string }[] = [
-  { key: "thisYear", label: "This year", dot: "bg-brand" },
-  { key: "lastYear", label: "Last year", dot: "bg-bar-high" },
-];
+const DOTS: Record<Series, string> = { thisYear: "bg-brand", lastYear: "bg-bar-high" };
 
 interface TrendCardProps {
   trend: TrendPoint[];
+  /** What one point is: the trend steps by the selected period's mode. */
+  mode: PeriodMode;
+  /** Legend for the dark and light lines; the staff page compares a person with the organisation. */
+  labels?: Record<Series, string>;
 }
 
-export function TrendCard({ trend }: TrendCardProps) {
+export function TrendCard({ trend, mode, labels = { thisYear: "This year", lastYear: "Last year" } }: TrendCardProps) {
   const values = trend.flatMap((p) => [p.thisYear, p.lastYear]).filter((v): v is number => v !== null);
-  // The Figma axis runs 50–100%; drop the floor only when a week falls below it.
+  // The Figma axis runs 50–100%; drop the floor only when a point falls below it.
   const floor = Math.floor(Math.min(50, ...values) / STEP) * STEP;
   const ticks = Array.from({ length: (100 - floor) / STEP + 1 }, (_, i) => 100 - i * STEP);
   const x = (i: number) => (trend.length > 1 ? (i / (trend.length - 1)) * 100 : 50);
   const y = (v: number) => ((100 - v) / (100 - floor)) * 100;
 
-  // One path per series; a week with no data breaks the line instead of drawing to zero.
-  const path = (key: Series) =>
-    trend
-      .map((p, i) => (p[key] === null ? null : `${i > 0 && trend[i - 1][key] !== null ? "L" : "M"}${x(i)} ${y(p[key]!)}`))
-      .filter(Boolean)
+  // One smooth path per series (Catmull-Rom as cubic Béziers); a period with no data breaks the line.
+  const path = (key: Series) => {
+    const segments: [number, number][][] = [[]];
+    trend.forEach((p, i) => {
+      const v = p[key];
+      if (v === null) segments.push([]);
+      else segments[segments.length - 1].push([x(i), y(v)]);
+    });
+    return segments
+      .filter((pts) => pts.length > 0)
+      .map((pts) =>
+        pts
+          .map((p, i) => {
+            if (i === 0) return `M${p[0]} ${p[1]}`;
+            const [p0, p1, p2, p3] = [pts[i - 2] ?? pts[i - 1], pts[i - 1], p, pts[i + 1] ?? p];
+            return `C${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`;
+          })
+          .join(" "),
+      )
       .join(" ");
+  };
 
   const last = trend[trend.length - 1];
   const summary = last
-    ? `Compliance over the last ${trend.length} weeks. Latest week ${last.thisYear ?? "no data"}%, same week last year ${last.lastYear ?? "no data"}%.`
+    ? `Compliance over the last ${trend.length} ${mode}s. Latest ${mode}: ${labels.thisYear} ${last.thisYear ?? "no data"}%, ${labels.lastYear} ${last.lastYear ?? "no data"}%.`
     : "No trend data";
 
   return (
-    <section className="rounded-xl border border-line bg-canvas px-[19px] py-[15px]">
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-        <SectionTitle icon={TrendingUp}>Compliance trend</SectionTitle>
-
-        <div className="flex items-center gap-5 text-[13px] leading-[normal] text-body">
-          {LEGEND.map(({ key, label, dot }) => (
-            <span key={key} className="flex items-center gap-1.5">
-              <span className={cn("size-2 rounded-full", dot)} />
-              {label}
+    <section className="flex min-h-[240px] flex-col rounded-xl border border-line bg-canvas px-[19px] py-[15px]">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <SectionTitle icon={TrendingUp} className="font-semibold">
+          Compliance trend
+        </SectionTitle>
+        <div className="flex min-w-0 items-center gap-[26px] text-[13px] leading-[normal] text-body">
+          {(["thisYear", "lastYear"] as const).map((key) => (
+            <span key={key} className="flex min-w-0 items-center gap-1.5">
+              <span className={cn("size-2 shrink-0 rounded-full", DOTS[key])} />
+              <span className="truncate">{labels[key]}</span>
             </span>
           ))}
         </div>
       </div>
 
-      <div role="img" aria-label={summary} className="relative mb-8 ml-10 mr-3 mt-12 h-[112px] sm:ml-[40px]">
+      <div role="img" aria-label={summary} className="relative mb-8 ml-10 mr-0.5 mt-5 min-h-[112px] flex-1">
         {ticks.map((t) => (
           <div key={t} className="absolute inset-x-0 border-t border-line" style={{ top: `${y(t)}%` }}>
             <span className="absolute right-full top-0 -translate-y-1/2 pr-3 text-[13px] leading-[normal] text-body">
@@ -68,7 +85,7 @@ export function TrendCard({ trend }: TrendCardProps) {
         {trend.map((p, i) =>
           p.thisYear === null ? null : (
             <span
-              key={p.week}
+              key={p.from}
               aria-hidden
               className={cn(
                 "absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-2 ring-canvas",
@@ -79,18 +96,44 @@ export function TrendCard({ trend }: TrendCardProps) {
           ),
         )}
 
+        {/* Hover column per point: a tooltip with both values. Edge points anchor to their side so it stays inside the card. */}
+        {trend.map((p, i) => (
+          <div
+            key={p.from}
+            aria-hidden
+            className="group absolute inset-y-0 w-10 -translate-x-1/2"
+            style={{ left: `${x(i)}%` }}
+          >
+            <div
+              className={cn(
+                "pointer-events-none absolute top-0 z-10 hidden min-w-[120px] rounded-lg border border-line bg-canvas px-2.5 py-2 text-[13px] leading-[normal] shadow-sm group-hover:block",
+                i === 0 ? "left-0" : i === trend.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
+              )}
+            >
+              <div className="mb-1 font-medium text-ink">{p.label}</div>
+              {(["thisYear", "lastYear"] as const).map((key) => (
+                <div key={key} className="flex items-center gap-1.5 whitespace-nowrap text-body">
+                  <span className={cn("size-2 shrink-0 rounded-full", DOTS[key])} />
+                  <span>{labels[key]}</span>
+                  <span className="ml-auto pl-3 font-medium text-ink">{p[key] === null ? "No data" : `${p[key]}%`}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+
         {trend.map((p, i) => (
           <span
-            key={p.week}
+            key={p.from}
             aria-hidden
             className={cn(
               "absolute top-full mt-2.5 w-10 -translate-x-1/2 text-center text-[13px] leading-[normal]",
               i === trend.length - 1 ? "font-medium text-ink" : "text-body",
-              i % 2 === 0 && "max-sm:hidden", // narrow screens: every other week, the latest always
+              i % 2 === 0 && "max-sm:hidden", // narrow screens: every other point, the latest always
             )}
             style={{ left: `${x(i)}%` }}
           >
-            W{isoWeekNumber(p.week)}
+            {p.label}
           </span>
         ))}
       </div>

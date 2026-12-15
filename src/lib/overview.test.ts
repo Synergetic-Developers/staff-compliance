@@ -21,7 +21,8 @@ const person: KimaiStaff = {
   name: "Test Person",
   title: null,
   registeredOn: "2025-01-01",
-  teamIds: [],
+  division: null,
+  department: null,
 };
 const noOrg = { division: null, department: null };
 
@@ -99,49 +100,33 @@ describe("compliance", () => {
   });
 });
 
-describe("org units from Kimai teams", () => {
-  const teams = [
-    { id: 38, name: "Civil & Infrastructure" },
-    { id: 39, name: "Corporate Services" },
-    { id: 42, name: "CEO's Office" },
-    { id: 18, name: "IT" },
-    { id: 45, name: "Accounts" },
-    { id: 52, name: "Commercial" },
-  ];
-  // IT: 2 in Corporate Services, 1 in CEO's Office. Accounts: only Corporate Services.
-  const memberships = [
-    { userId: 1, teamId: 18 },
-    { userId: 1, teamId: 39 },
-    { userId: 2, teamId: 18 },
-    { userId: 2, teamId: 39 },
-    { userId: 3, teamId: 18 },
-    { userId: 3, teamId: 42 },
-    { userId: 4, teamId: 45 },
-    { userId: 4, teamId: 39 },
-  ];
-  const org = deriveOrgUnits(teams, memberships);
+describe("org units from the staff table", () => {
+  // IT: 3 people in Corporate Services, 1 in CEO's Office. Accounts: only Corporate Services.
+  const org = deriveOrgUnits([
+    { division: "Corporate Services", department: "IT", staff: 3 },
+    { division: "CEO's Office", department: "IT", staff: 1 },
+    { division: "corporate services ", department: "Accounts", staff: 2 }, // same unit, typed differently
+    { division: "Civil & Infrastructure", department: null, staff: 4 },
+    { division: null, department: "Commercial", staff: 1 },
+  ]);
 
-  it("treats the known division teams as divisions and the rest as departments", () => {
-    expect(org.divisions.map((d) => d.name)).toEqual([
-      "CEO's Office",
-      "Civil & Infrastructure",
-      "Corporate Services",
-    ]);
+  it("lists each distinct division and department once, ignoring case", () => {
+    expect(org.divisions.map((d) => d.name)).toEqual(["CEO's Office", "Civil & Infrastructure", "Corporate Services"]);
     expect(org.departments.map((d) => d.name)).toEqual(["Accounts", "Commercial", "IT"]);
   });
 
-  it("puts a department under the division most of its members belong to", () => {
+  it("puts a department under the division most of its people belong to", () => {
     const parent = (name: string) => org.departments.find((d) => d.name === name)?.divisionId;
-    expect(parent("IT")).toBe("39");
-    expect(parent("Accounts")).toBe("39");
-    expect(parent("Commercial")).toBeNull(); // no members
+    expect(parent("IT")).toBe("Corporate Services");
+    expect(parent("Accounts")).toBe("Corporate Services");
+    expect(parent("Commercial")).toBeNull();
   });
 
-  it("resolves a person's division and department from their team ids", () => {
-    const both = resolveOrg([39, 18], org);
-    expect([both.division?.id, both.department?.id]).toEqual(["39", "18"]);
+  it("resolves a person's division and department from their staff row", () => {
+    const both = resolveOrg({ division: "corporate services", department: "IT" }, org);
+    expect([both.division?.id, both.department?.id]).toEqual(["Corporate Services", "IT"]);
     // Department only: the division comes from the department's parent.
-    expect(resolveOrg([45], org).division?.id).toBe("39");
-    expect(resolveOrg([], org)).toEqual({ division: null, department: null });
+    expect(resolveOrg({ division: null, department: "Accounts" }, org).division?.id).toBe("Corporate Services");
+    expect(resolveOrg({ division: null, department: null }, org)).toEqual({ division: null, department: null });
   });
 });

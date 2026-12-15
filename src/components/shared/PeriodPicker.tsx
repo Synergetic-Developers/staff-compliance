@@ -29,6 +29,8 @@ const MONTH_NAMES = Array.from({ length: 12 }, (_, i) =>
 
 const CELL =
   "text-[15px] font-medium leading-[normal] tracking-[-0.3px] outline-none focus-visible:ring-2 focus-visible:ring-ring";
+/** The chosen cell: the logo's lime (muted in dark mode), no border. */
+const ACTIVE = "border-transparent bg-[var(--color-pick)] text-[var(--color-pick-ink)]";
 
 /** The Figma "Period filter": a pill that opens a calendar where a day, a whole week or a whole month is picked, then applied. */
 export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
@@ -162,8 +164,8 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                     className={cn(
                       CELL,
                       "rounded-[10px] border py-3",
-                      selected ? "border-ink bg-field text-ink" : "border-line text-ink",
-                      ok ? "hover:bg-field" : "cursor-not-allowed opacity-50",
+                      selected ? ACTIVE : "border-line text-ink",
+                      ok ? !selected && "hover:bg-field" : "cursor-not-allowed opacity-50",
                     )}
                   >
                     {name}
@@ -180,8 +182,8 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                   </span>
                 ))}
               </div>
-              <div className="flex flex-col gap-1">
-                {monthGrid(view).map((row) => {
+              <div className={cn("flex flex-col", mode === "week" ? "gap-2" : "gap-1")}>
+                {monthGrid(view).map((row, i, rows) => {
                   if (mode === "day") {
                     return (
                       <div key={row.monday} className="grid grid-cols-7 gap-1.5">
@@ -199,11 +201,11 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                               onClick={() => pick(period)}
                               className={cn(
                                 CELL,
-                                "rounded-[10px] border-t px-1.5 pb-1.5 pt-2 text-left",
-                                selected ? "border-ink bg-field" : "border-line",
-                                day.slice(0, 7) !== view ? "text-ink-muted" : "text-ink",
-                                day === today && "text-brand",
-                                ok ? "hover:bg-field" : "cursor-not-allowed opacity-50",
+                                "rounded-[10px] border-t px-1.5 pb-2 pt-[7px] text-center",
+                                selected ? ACTIVE : "border-line",
+                                !selected && (day.slice(0, 7) !== view ? "text-ink-muted" : "text-ink"),
+                                !selected && day === today && "text-brand",
+                                ok ? !selected && "hover:bg-field" : "cursor-not-allowed opacity-50",
                               )}
                             >
                               {Number(day.slice(8))}
@@ -216,6 +218,8 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                   const period = resolvePeriod("week", row.monday);
                   const ok = isSelectable(period, bounds);
                   const selected = pending.mode === "week" && pending.from === row.monday;
+                  // The selected band has no top line, so the row above closes with its own.
+                  const above = pending.mode === "week" && pending.from === rows[i + 1]?.monday;
                   return (
                     <button
                       key={row.monday}
@@ -225,9 +229,9 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                       aria-label={formatPeriod(period)}
                       onClick={() => pick(period)}
                       className={cn(
-                        "-mx-1.5 grid grid-cols-7 gap-1.5 rounded-[10px] px-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        selected && "bg-field",
-                        ok ? "hover:bg-field" : "cursor-not-allowed",
+                        "-mx-1.5 grid grid-cols-7 gap-1.5 rounded-[10px] px-1.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        selected && "bg-[var(--color-pick)]",
+                        !selected && (ok ? "hover:bg-field" : "cursor-not-allowed"),
                       )}
                     >
                       {row.days.map((day) => (
@@ -235,11 +239,12 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                           key={day}
                           className={cn(
                             CELL,
-                            "border-t pb-1.5 pt-2",
-                            selected ? "border-ink" : "border-line",
-                            !ok || day.slice(0, 7) !== view ? "text-ink-muted" : "text-ink",
+                            "border-t pb-2 pt-[7px] text-center",
+                            above && "border-b",
+                            selected ? ACTIVE : "border-line",
+                            !selected && (!ok || day.slice(0, 7) !== view ? "text-ink-muted" : "text-ink"),
                             !ok && "opacity-50",
-                            day === today && "text-brand",
+                            !selected && day === today && "text-brand",
                           )}
                         >
                           {Number(day.slice(8))}

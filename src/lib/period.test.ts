@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// These fixtures use real 2026 dates; holidays.test.ts covers the holiday rules.
+vi.mock("./holidays", () => ({ HOLIDAYS: new Set<string>() }));
+
 import {
   formatPeriod,
   isSelectable,

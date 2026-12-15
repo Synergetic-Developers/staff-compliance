@@ -1,6 +1,8 @@
 "use client";
 
 import { Fragment, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { SearchX } from "lucide-react";
 import { SortArrows } from "@/components/icons/figma";
 import { Pager } from "@/components/overview/Pager";
@@ -22,7 +24,7 @@ const num = (n: number) => n.toLocaleString("en-US");
 const departmentOf = (p: ProjectPerson) => p.departmentName ?? "No department";
 const isBillable = (p: ProjectPerson) => p.billableHours > 0;
 
-const HEAD = "px-0 text-left text-[13px] font-medium text-body";
+const HEAD = "px-0 text-left text-[13px] font-medium text-white";
 
 /** A number in the table with its unit in the muted smaller type, e.g. "45 hrs". */
 function Amount({ value, unit }: { value: number; unit: string }) {
@@ -46,6 +48,7 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
   const [pageSize, setPageSize] = useState(8);
   const [page, setPage] = useState(0);
   const { collapsed, toggle } = useCollapsedGroups();
+  const periodQuery = useSearchParams().toString(); // keeps the selected period on the staff page
 
   const billableCount = people.filter(isBillable).length;
   const tabs: { id: Tab; label: string; count: number }[] = [
@@ -143,7 +146,7 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
                   className="flex items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Hours logged
-                  <SortArrows className="text-ink" active={dir === 1 ? "asc" : "desc"} />
+                  <SortArrows className="text-white" active={dir === 1 ? "asc" : "desc"} />
                 </button>
               </th>
               <th scope="col" className={cn(HEAD, "w-[190px]")}>
@@ -195,7 +198,12 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
                   {open && (
                   <tr className="h-14 border-t border-line">
                     <td className="overflow-hidden pl-5">
-                      <p className="truncate text-sm font-medium text-ink">{p.name}</p>
+                      <Link
+                        href={`/overview/staff/${p.id}${periodQuery ? `?${periodQuery}` : ""}`}
+                        className="block truncate text-sm font-medium text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {p.name}
+                      </Link>
                       {p.title && <p className="truncate text-[13px] font-light text-ink-muted">{p.title}</p>}
                     </td>
                     <td className="truncate pr-2 text-sm text-body">{p.departmentName ?? "—"}</td>

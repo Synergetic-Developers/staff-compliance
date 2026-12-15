@@ -130,7 +130,7 @@ export const auth = betterAuth({
   plugins: [
     ...authOptions.plugins,
     customSession(async ({ user, session }) => {
-      // Org units live in Kimai; role grants and profiles store their team ids.
+      // Org units come from the staff table; role grants and profiles store their names as ids.
       const [profile, grantRows, org] = await Promise.all([
         db("staff_profiles as sp")
           .where("sp.userId", user.id)

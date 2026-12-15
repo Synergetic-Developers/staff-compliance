@@ -199,3 +199,4 @@ export const DeltaArrow =({ className }: IconProps) => (
     <path d="M4 0L8 7H0L4 0Z" fill="currentColor" />
   </Glyph>
 );
+

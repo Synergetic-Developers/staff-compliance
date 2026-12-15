@@ -19,8 +19,8 @@ import { hasAnyRole } from "@/lib/roles";
 
 const querySchema = z.object({
   ...periodQueryShape,
-  divisionId: z.string().max(36).optional(),
-  departmentId: z.string().max(36).optional(),
+  divisionId: z.string().max(150).optional(),
+  departmentId: z.string().max(150).optional(),
 });
 
 export async function GET(request: Request) {
@@ -99,7 +99,7 @@ export async function GET(request: Request) {
   ]);
 
   const inScope = people
-    .map((person) => ({ person, unit: resolveOrg(person.teamIds, org) }))
+    .map((person) => ({ person, unit: resolveOrg(person, org) }))
     .filter(({ unit }) => {
       const divId = unit.division?.id ?? null;
       const depId = unit.department?.id ?? null;

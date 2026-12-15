@@ -20,19 +20,19 @@ import { cn } from "@/lib/utils";
 /** Same layout as the loaded page, so nothing jumps when the data arrives. */
 export function DashboardSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading dashboard" className="flex flex-col gap-7">
+    <div aria-busy="true" aria-label="Loading dashboard" className="flex flex-col gap-7 lg:min-h-[calc(100dvh-184px)]">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className={PAGE_TITLE}>Overview</h1>
         <Skeleton className="h-9 w-[260px] rounded-full" />
       </div>
-      <div>
-        <div className="grid gap-6 lg:grid-cols-[420fr_756fr]">
-          <Skeleton className="h-[240px] rounded-xl" />
-          <Skeleton className="h-[240px] rounded-xl" />
+      <div className="flex flex-1 flex-col">
+        <div className="grid gap-6 lg:flex-[2_1_240px] lg:grid-cols-[420fr_756fr]">
+          <Skeleton className="min-h-[240px] rounded-xl" />
+          <Skeleton className="min-h-[240px] rounded-xl" />
         </div>
-        <div className="mt-12 grid gap-6 lg:grid-cols-[712fr_464fr]">
-          <Skeleton className="h-[400px] rounded-xl" />
-          <Skeleton className="h-[400px] rounded-xl" />
+        <div className="mt-12 grid gap-6 lg:flex-none lg:grid-cols-[712fr_464fr]">
+          <Skeleton className="min-h-[410px] rounded-xl" />
+          <Skeleton className="min-h-[410px] rounded-xl" />
         </div>
       </div>
     </div>
@@ -70,16 +70,16 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-7 lg:min-h-[calc(100dvh-184px)]">
       <PeriodHeader title="Overview" period={data.period} bounds={data.bounds} />
 
-      <div className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
-        <div className="grid gap-6 lg:grid-cols-[420fr_756fr]">
+      <div className={cn("flex flex-1 flex-col transition-opacity", isPlaceholderData && "opacity-60")}>
+        <div className="grid gap-6 lg:flex-[2_1_240px] lg:grid-cols-[420fr_756fr]">
           <OrgComplianceCard data={data} />
-          <TrendCard trend={data.trend} />
+          <TrendCard trend={data.trend} mode={data.period.mode} />
         </div>
 
-        <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,712fr)_1px_minmax(0,464fr)] lg:gap-6">
+        <div className="mt-12 grid gap-10 lg:flex-none lg:grid-cols-[minmax(0,712fr)_1px_minmax(0,464fr)] lg:gap-3">
           <BreakdownCard divisions={data.divisions} departments={data.departments} />
           <div aria-hidden className="hidden bg-line lg:block" />
           <TopProjectsCard projects={data.projects} />

@@ -2,6 +2,7 @@
 // the server (validation, targets) and the client (labels, selectable dates) and is unit-testable.
 // Dates are "YYYY-MM-DD" strings, maths done in UTC. Only completed periods can be picked.
 
+import { HOLIDAYS } from "./holidays";
 import { addMonths } from "./month-grid";
 import {
   addDays,
@@ -42,6 +43,9 @@ export const isWeekday = (date: string) => {
   return day !== 0 && day !== 6;
 };
 
+/** A weekday that is not a public holiday: the days people are expected to log hours. */
+export const isWorkingDay = (date: string) => isWeekday(date) && !HOLIDAYS.has(date);
+
 /** The period of `mode` that contains `date`. */
 export function resolvePeriod(mode: PeriodMode, date: string): Period {
   if (mode === "day") return { mode, from: date, to: date };
@@ -53,15 +57,23 @@ export function resolvePeriod(mode: PeriodMode, date: string): Period {
   return { mode, from: `${month}-01`, to: addDays(`${addMonths(month, 1)}-01`, -1) };
 }
 
-/** The same kind of period one step earlier (-1) or later (1). A day steps over weekends. */
+/** The same kind of period one step earlier (-1) or later (1). A day steps over weekends and holidays. */
 export function shiftPeriod(period: Period, step: 1 | -1): Period {
   if (period.mode === "week") return resolvePeriod("week", addWeeks(period.from, step));
   if (period.mode === "month") {
     return resolvePeriod("month", `${addMonths(period.from.slice(0, 7), step)}-01`);
   }
   let day = addDays(period.from, step);
-  while (!isWeekday(day)) day = addDays(day, step);
+  while (!isWorkingDay(day)) day = addDays(day, step);
   return resolvePeriod("day", day);
+}
+
+/** The same period a year earlier: 12 months back, or 52 weeks (which keeps a day's weekday). */
+export function yearEarlier(period: Period): Period {
+  if (period.mode === "month") {
+    return resolvePeriod("month", `${addMonths(period.from.slice(0, 7), -12)}-01`);
+  }
+  return resolvePeriod(period.mode, addWeeks(period.from, -52));
 }
 
 /** Yesterday is the newest pick; the oldest is the start of the oldest selectable week. */
@@ -72,7 +84,7 @@ export const periodBounds = (today: string): PeriodBounds => ({
 
 export function isSelectable(period: Period, bounds: PeriodBounds): boolean {
   if (period.to > bounds.max || period.to < bounds.min) return false;
-  if (period.mode === "day") return isWeekday(period.from);
+  if (period.mode === "day") return isWorkingDay(period.from);
   if (period.mode === "week") return period.from >= bounds.min;
   return true; // a month may start before `min`: its data is simply there
 }
@@ -80,7 +92,7 @@ export function isSelectable(period: Period, bounds: PeriodBounds): boolean {
 /** The newest period of `mode` that is complete. */
 export function latestPeriod(mode: PeriodMode, bounds: PeriodBounds): Period {
   const period = resolvePeriod(mode, bounds.max);
-  return period.to > bounds.max || (mode === "day" && !isWeekday(period.from))
+  return period.to > bounds.max || (mode === "day" && !isWorkingDay(period.from))
     ? shiftPeriod(period, -1)
     : period;
 }
@@ -101,14 +113,13 @@ export function lastFullWeek(period: Period, bounds: PeriodBounds): string {
   return weekEnd(monday) <= bounds.max ? monday : addWeeks(monday, -1);
 }
 
-// shortcut: public holidays count as working days; revisit if Kimai or HR supplies a holiday calendar.
 export function workingDays(period: Period): number {
   let days = 0;
-  for (let day = period.from; day <= period.to; day = addDays(day, 1)) if (isWeekday(day)) days++;
+  for (let day = period.from; day <= period.to; day = addDays(day, 1)) if (isWorkingDay(day)) days++;
   return days;
 }
 
-/** The hours one person is expected to log in the period (a full week is 45). */
+/** The hours one person is expected to log in the period: 9 a working day, so 45 for a full week, less holidays. */
 export const periodExpectedHours = (period: Period) => workingDays(period) * HOURS_PER_DAY;
 
 const format = (date: string, options: Intl.DateTimeFormatOptions) =>

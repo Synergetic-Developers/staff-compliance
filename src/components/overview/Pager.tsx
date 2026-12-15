@@ -12,20 +12,28 @@ interface PagerProps {
   page: number;
   pageCount: number;
   onPageChange: (page: number) => void;
+  /** Centred between the two, e.g. "Showing 8 of 13". Drops above them on narrow screens. */
+  summary?: string;
 }
 
-/** Table footer: "Rows per page 8 ⇅" on the left, "Page 1 of 2 ‹ ›" on the right (Figma). */
-export function Pager({ pageSize, onPageSizeChange, page, pageCount, onPageChange }: PagerProps) {
+/** Table footer: "Rows per page 8 ⇅" on the left, an optional summary in the middle, "Page 1 of 2 ‹ ›" on the right (Figma). */
+export function Pager({ pageSize, onPageSizeChange, page, pageCount, onPageChange, summary }: PagerProps) {
   return (
-    <div className="flex items-center justify-between border-t border-line px-5 py-[13px]">
-      <PillSelect
-        label="Rows per page"
-        value={String(pageSize)}
-        options={PAGE_SIZES}
-        align="start"
-        onChange={(v) => onPageSizeChange(Number(v))}
-      />
-      <div className="flex items-center gap-2.5">
+    <div className="flex flex-wrap items-center border-t border-line px-5 py-[13px]">
+      {/* The two sides share the width equally, so the summary between them is truly centred. */}
+      <div className="flex flex-1 items-center justify-start">
+        <PillSelect
+          label="Rows per page"
+          value={String(pageSize)}
+          options={PAGE_SIZES}
+          align="start"
+          onChange={(v) => onPageSizeChange(Number(v))}
+        />
+      </div>
+      {summary && (
+        <p className="whitespace-nowrap text-center text-[13px] text-ink-muted max-sm:order-first max-sm:mb-2 max-sm:w-full">{summary}</p>
+      )}
+      <div className="flex flex-1 items-center justify-end gap-2.5">
         <p className="text-[13px] font-medium text-ink">
           Page {page + 1} of {pageCount}
         </p>

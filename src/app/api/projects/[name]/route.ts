@@ -64,7 +64,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ name
 
   const info = new Map<number, ProjectPersonInfo>();
   for (const person of people) {
-    const { division, department } = resolveOrg(person.teamIds, org);
+    const { division, department } = resolveOrg(person, org);
     const visible =
       seesAll ||
       (division !== null && ownDivisions.has(division.id)) ||

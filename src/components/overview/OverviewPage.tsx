@@ -17,6 +17,8 @@ import { useOverview } from "@/hooks/queries/use-overview";
 import { useOrgUnits } from "@/hooks/queries/use-org-units";
 import { usePeriodParams } from "@/hooks/use-period-params";
 import type { OverviewScope } from "@/lib/overview";
+import { periodExpectedHours } from "@/lib/period";
+import { overloadHours } from "@/lib/workload";
 
 interface OverviewPageProps {
   divisionId?: string;
@@ -36,7 +38,7 @@ function describe(
     case "department": {
       const title = `${scope.name} Department`;
       const parent: Crumb[] = scope.divisionId
-        ? [{ label: `${scope.divisionName} Division`, href: `/overview/divisions/${scope.divisionId}` }]
+        ? [{ label: `${scope.divisionName} Division`, href: `/overview/divisions/${encodeURIComponent(scope.divisionId)}` }]
         : [];
       return { title, icon: Layers, crumbs: [dashboard, ...parent, { label: title, switcher }] };
     }
@@ -86,7 +88,7 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
       : {
           items: isDivision ? divisions : departments,
           selectedId: data.scope.id,
-          onSelect: (id) => router.push(`${base}/${id}${query ? `?${query}` : ""}`),
+          onSelect: (id) => router.push(`${base}/${encodeURIComponent(id)}${query ? `?${query}` : ""}`),
         };
 
   const { title, icon: Icon, crumbs } = describe(data.scope, switcher);
@@ -94,6 +96,8 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
     <StaffTable
       key={data.scope.kind}
       staff={data.staff}
+      expectedHours={periodExpectedHours(data.period)}
+      overloadHours={overloadHours(data.period)}
       showDivision={data.scope.kind !== "division"}
       showStreak={data.period.mode === "week"}
     />

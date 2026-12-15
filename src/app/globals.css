@@ -49,14 +49,16 @@
     /* Overview pages (Figma) */
     --color-body: #43423d;
     --color-line: #eaeaea;
-    --color-head: #e3f1cd;
+    --color-head: #005b23;
     --color-low: #c0504d;
     --color-delta: #0f6431;
     --color-chip: #ebebe8;
     --color-title-icon: #90c838;
-    --color-bar-high: #8bbe9d;
-    --color-bar-ok: #c9e1d1;
-    --color-bar-low: #eaa5a3;
+    --color-pick: #90c838;
+    --color-pick-ink: #ffffff;
+    --color-bar-high: #92ca3c8c;
+    --color-bar-ok: #92ca3c38;
+    --color-bar-low: #cc4d4547;
     --color-avatar-bg: #ebf5ee;
     --color-avatar-fg: #004a1c;
     --color-subtle: #f7f6f3;
@@ -106,14 +108,16 @@
     --color-surface: #1a1a18;
     --color-body: #c4c3bd;
     --color-line: #2e2e2b;
-    --color-head: #1f2a14;
+    --color-head: #0f4d25;
     --color-low: #f0877f;
     --color-delta: #6fd29a;
     --color-chip: #2a2a27;
     --color-title-icon: #90c838;
-    --color-bar-high: #3f7a56;
-    --color-bar-ok: #2c4a38;
-    --color-bar-low: #7a3b39;
+    --color-pick: #506927; /* the logo lime, muted for dark surfaces */
+    --color-pick-ink: #ededea;
+    --color-bar-high: #92ca3c8c;
+    --color-bar-ok: #92ca3c38;
+    --color-bar-low: #cc4d4547;
     --color-avatar-bg: #14301e;
     --color-avatar-fg: #7fd6a0;
     --color-subtle: #161614;
@@ -183,4 +187,14 @@
   input {
     font-size: 16px;
   }
+}
+
+/* Slim, rounded scrollbar for in-card scrollers (the breakdown chart). Webkit pseudo-elements give the
+   pill shape; Firefox gets the standard properties, which Chrome would otherwise prefer over them. */
+.slim-scroll::-webkit-scrollbar { height: 6px; }
+.slim-scroll::-webkit-scrollbar-track { background: transparent; }
+.slim-scroll::-webkit-scrollbar-thumb { border-radius: 9999px; background: var(--color-line-input); }
+.slim-scroll::-webkit-scrollbar-thumb:hover { background: var(--color-ink-muted); }
+@supports not selector(::-webkit-scrollbar) {
+  .slim-scroll { scrollbar-width: thin; scrollbar-color: var(--color-line-input) transparent; }
 }

@@ -24,7 +24,16 @@ export const queryKeys = {
     detail: (params: PeriodParams) => ["projects", params] as const,
     item: (name: string, params: PeriodParams) => ["projects", name, params] as const,
   },
+  staff: {
+    item: (id: number, params: PeriodParams) => ["staff", id, params] as const,
+  },
   dashboard: {
     detail: (params: PeriodParams) => ["dashboard", params] as const,
+  },
+  workload: {
+    detail: (params: PeriodParams) => ["workload", params] as const,
+  },
+  search: {
+    results: (q: string) => ["search", q] as const,
   },
 } as const;

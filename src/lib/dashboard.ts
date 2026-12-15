@@ -2,23 +2,19 @@
 // the response types are shared by the API route and the client.
 
 import {
-  addWeeks,
+  addDays,
   EXPECTED_HOURS,
   toPercent,
-  weekEnd,
   type DepartmentSummary,
   type KimaiStaff,
 } from "./overview";
-import type { Period, PeriodBounds } from "./period";
+import { periodExpectedHours, type Period, type PeriodBounds } from "./period";
 import type { ProjectRow } from "./projects";
-
-export const TREND_WEEKS = 12;
-const YEAR_WEEKS = 52;
-/** Weeks of history the trend needs: its own span, plus the same span a year earlier. */
-export const TREND_HISTORY_WEEKS = TREND_WEEKS + YEAR_WEEKS;
+import { periodsEnding, shortLabel } from "./workload";
 
 export interface TrendPoint {
-  week: string; // Monday, YYYY-MM-DD
+  from: string; // first day of the day, week or month, YYYY-MM-DD
+  label: string; // axis label: "2 Apr", "W14" or "Apr"
   thisYear: number | null;
   lastYear: number | null;
 }
@@ -40,7 +36,7 @@ export interface DashboardResponse {
   projects: ProjectRow[];
 }
 
-type WeeklySeconds = ReadonlyMap<number, ReadonlyMap<string, number>>;
+type DailySeconds = ReadonlyMap<number, ReadonlyMap<string, number>>;
 
 /**
  * Mean compliance over a period ending on `to`, each person capped at 100% (same rule as the
@@ -62,21 +58,31 @@ export function meanCompliance(
   return Math.round(total / present.length);
 }
 
-export const weekCompliance = (people: readonly KimaiStaff[], weekly: WeeklySeconds, week: string) =>
-  meanCompliance(people, (id) => weekly.get(id)?.get(week) ?? 0, weekEnd(week));
-
-/** The TREND_WEEKS weeks ending with `week`, oldest first, each against the same week a year earlier. */
-export function buildTrend(
+/** Mean compliance over one day, week or month, from per-day seconds. */
+export function periodCompliance(
   people: readonly KimaiStaff[],
-  weekly: WeeklySeconds,
-  week: string,
+  daily: DailySeconds,
+  period: Period,
+): number | null {
+  const secondsOf = (id: number) => {
+    let total = 0;
+    const days = daily.get(id);
+    if (days) for (let d = period.from; d <= period.to; d = addDays(d, 1)) total += days.get(d) ?? 0;
+    return total;
+  };
+  return meanCompliance(people, secondsOf, period.to, periodExpectedHours(period));
+}
+
+/** One point per period (a day, week or month, as selected) for the 12 periods ending with `period`, oldest first. */
+export function buildTrend(
+  period: Period,
+  thisYear: (p: Period) => number | null,
+  lastYear: (p: Period) => number | null,
 ): TrendPoint[] {
-  return Array.from({ length: TREND_WEEKS }, (_, i) => {
-    const w = addWeeks(week, i - (TREND_WEEKS - 1));
-    return {
-      week: w,
-      thisYear: weekCompliance(people, weekly, w),
-      lastYear: weekCompliance(people, weekly, addWeeks(w, -YEAR_WEEKS)),
-    };
-  });
+  return periodsEnding(period).map((p) => ({
+    from: p.from,
+    label: shortLabel(p),
+    thisYear: thisYear(p),
+    lastYear: lastYear(p),
+  }));
 }

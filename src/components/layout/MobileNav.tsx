@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight, ChevronDown, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { RoleGate } from "@/components/auth/RoleGate";
+import { GlobalSearch } from "@/components/layout/GlobalSearch";
 import { useOrgUnits } from "@/hooks/queries/use-org-units";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { useSession } from "@/lib/auth-client";
@@ -74,10 +75,10 @@ export function MobileNav() {
           {units.map((unit) => (
             <li key={unit.id}>
               <Link
-                href={`${base}/${unit.id}`}
+                href={`${base}/${encodeURIComponent(unit.id)}`}
                 className={cn(
                   "flex min-h-11 items-center rounded-lg px-3 text-[15px] active:bg-field",
-                  pathname === `${base}/${unit.id}` && "bg-field font-medium",
+                  pathname === `${base}/${encodeURIComponent(unit.id)}` && "bg-field font-medium",
                 )}
               >
                 <span className="truncate">{unit.name}</span>
@@ -110,14 +111,17 @@ export function MobileNav() {
           open ? "visible opacity-100" : "invisible opacity-0",
         )}
       >
+        <GlobalSearch mobile onNavigate={() => setOpenPath(null)} />
+
         <nav aria-label="Main" className="flex flex-col gap-0.5">
           {item("/dashboard", "Dashboard", pathname === "/dashboard", 0)}
           {item("/overview", "All staff", pathname === "/overview", 1)}
           {sub("departments", "Departments", "/overview/departments", departments)}
           {sub("divisions", "Divisions", "/overview/divisions", divisions)}
           {item("/projects", "Projects", pathname.startsWith("/projects"), 4)}
+          {item("/workload", "Workload", pathname.startsWith("/workload"), 5)}
           <RoleGate roles={["admin"]}>
-            {item("/admin", "Admin", pathname.startsWith("/admin"), 5)}
+            {item("/admin", "Admin", pathname.startsWith("/admin"), 6)}
           </RoleGate>
         </nav>
 

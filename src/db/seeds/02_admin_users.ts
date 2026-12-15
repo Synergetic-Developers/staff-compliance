@@ -46,14 +46,14 @@ export async function seed(knex: Knex): Promise<void> {
   for (const entry of USERS) {
     await knex.transaction(async (trx) => {
       const divisionId = entry.divisionName
-        ? org.divisions.find((d) => d.name === entry.divisionName)?.id
+        ? org.divisions.find((d) => d.name.toLowerCase() === entry.divisionName!.toLowerCase())?.id
         : null;
       const departmentId = entry.departmentName
-        ? org.departments.find((d) => d.name === entry.departmentName)?.id
+        ? org.departments.find((d) => d.name.toLowerCase() === entry.departmentName!.toLowerCase())?.id
         : null;
       if (divisionId === undefined || departmentId === undefined) {
         throw new Error(
-          `Division/department for ${entry.email} not found among Kimai teams; check the name.`,
+          `Division/department for ${entry.email} not found among the staff table's divisions/departments; check the name.`,
         );
       }
 

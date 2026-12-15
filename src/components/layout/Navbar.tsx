@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChevronDown, ChevronRight, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { RoleGate } from "@/components/auth/RoleGate";
+import { GlobalSearch } from "@/components/layout/GlobalSearch";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { useOrgUnits } from "@/hooks/queries/use-org-units";
 import { useSignOut } from "@/hooks/use-sign-out";
@@ -95,7 +96,7 @@ export function Navbar() {
                         <li className="px-3 py-2 text-[14px] text-ink-muted">None found</li>
                       )}
                       {units.map((unit) => {
-                        const href = `${base}/${unit.id}`;
+                        const href = `${base}/${encodeURIComponent(unit.id)}`;
                         return (
                           <li key={unit.id}>
                             <Link href={href} className={cn(ROW, "py-2", pathname === href && "bg-subtle")}>
@@ -115,11 +116,16 @@ export function Navbar() {
         </div>
 
         {link("/projects", "Projects", pathname.startsWith("/projects"))}
+        {link("/workload", "Workload", pathname.startsWith("/workload"))}
 
         <RoleGate roles={["admin"]}>{link("/admin", "Admin", pathname.startsWith("/admin"))}</RoleGate>
       </nav>
 
       <div className="flex-1" />
+
+      <div className="hidden lg:block">
+        <GlobalSearch />
+      </div>
 
       <button
         type="button"

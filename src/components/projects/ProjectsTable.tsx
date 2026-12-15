@@ -24,7 +24,7 @@ const num = (n: number) => n.toLocaleString("en-US");
 const leadOf = (p: ProjectRow) => p.lead ?? "No lead";
 const isBillable = (p: ProjectRow) => p.billableHours > 0;
 
-const HEAD = "px-0 text-left text-[13px] font-medium text-body";
+const HEAD = "px-0 text-left text-[13px] font-medium text-white";
 
 /** A number in the table with its unit in the muted smaller type, e.g. "1,739 hrs". */
 function Amount({ value, unit }: { value: number; unit: string }) {
@@ -139,7 +139,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                   className="flex items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Hours logged
-                  <SortArrows className="text-ink" active={dir === 1 ? "asc" : "desc"} />
+                  <SortArrows className="text-white" active={dir === 1 ? "asc" : "desc"} />
                 </button>
               </th>
               <th scope="col" className={cn(HEAD, "w-[190px]")}>

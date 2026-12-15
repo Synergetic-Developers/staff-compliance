@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { BarChart } from "@/components/icons/figma";
-import { BAR_COLOUR, Legend } from "@/components/overview/DepartmentChart";
+import { Legend } from "@/components/overview/DepartmentChart";
 import { SectionTitle } from "@/components/overview/SectionTitle";
-import { complianceBand, type DepartmentSummary } from "@/lib/overview";
+import { COMPLIANT_PERCENT, type DepartmentSummary } from "@/lib/overview";
 import { cn } from "@/lib/utils";
 
 type Kind = "division" | "department";
@@ -14,11 +14,15 @@ const TABS: { kind: Kind; label: string }[] = [
   { kind: "department", label: "Department" },
 ];
 
-// Geometry from the Figma "Division chart": a 330px column whose top 104px holds the name and
-// staff badge, and whose remaining 226px is 100%, marked by a dashed target line.
-const CHART_HEIGHT = 330;
-const TARGET_TOP = 104;
-const PX_PER_PERCENT = (CHART_HEIGHT - TARGET_TOP) / 100;
+// Geometry from the Figma "Division chart": each column's top 92px holds the name and staff count;
+// the rest is 100%, marked by a dashed target line. It stretches with the card, so bars are
+// percentages of whatever height the page gives them.
+const HEAD = 92;
+
+// Lime bars: pale for most columns, stronger for the best-performing one.
+const BAR = "bg-[color-mix(in_srgb,var(--color-title-icon)_22%,transparent)]";
+const BAR_LOW = "bg-[color-mix(in_srgb,var(--color-bar-low)_45%,transparent)]"; // a soft blush of the legend's "Below 70%" red
+const BAR_BEST = "bg-[color-mix(in_srgb,var(--color-title-icon)_55%,transparent)]";
 
 interface BreakdownCardProps {
   divisions: DepartmentSummary[];
@@ -28,9 +32,10 @@ interface BreakdownCardProps {
 export function BreakdownCard({ divisions, departments }: BreakdownCardProps) {
   const [kind, setKind] = useState<Kind>("division");
   const units = kind === "division" ? divisions : departments;
+  const best = Math.max(...units.map((u) => u.compliance));
 
   return (
-    <section>
+    <section className="flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <SectionTitle icon={BarChart}>Breakdown</SectionTitle>
@@ -58,37 +63,37 @@ export function BreakdownCard({ divisions, departments }: BreakdownCardProps) {
       {units.length === 0 ? (
         <p className="py-16 text-center text-[14px] text-ink-muted">No {kind} data for this week.</p>
       ) : (
-        <div className="mt-10 overflow-x-auto">
-          <ul className="flex min-w-full" style={{ height: CHART_HEIGHT }}>
+        <div className="mt-10 min-h-[300px] flex-1 overflow-x-auto slim-scroll">
+          <ul className="flex h-full min-w-full">
             {units.map((u) => {
-              const height = Math.min(u.compliance, 100) * PX_PER_PERCENT;
+              const pct = Math.min(u.compliance, 100);
               return (
                 <li
                   key={u.id}
                   role="img"
                   aria-label={`${u.name}: ${u.compliance}% compliance, ${u.staffCount} staff`}
-                  className="relative min-w-[92px] flex-1 border-l border-line"
+                  className="flex min-w-[92px] flex-1 flex-col border-l border-line"
                 >
-                  <p className="absolute left-[5px] right-[5px] top-2 line-clamp-3 text-[13px] font-medium leading-4 text-ink" title={u.name}>
-                    {u.name}
-                  </p>
-                  <span className="absolute left-[5px] top-[62px] whitespace-nowrap rounded-full bg-field px-2 py-[3px] text-[12px] leading-[normal] text-ink">
-                    {u.staffCount} staff
-                  </span>
-                  <div
-                    className={cn("absolute bottom-0 left-0 w-[calc(100%-4px)]", BAR_COLOUR[complianceBand(u.compliance)])}
-                    style={{ height }}
-                  />
-                  <div
-                    aria-hidden
-                    className="absolute -left-px top-[104px] w-[calc(100%+1px)] border-t border-dashed border-line-input"
-                  />
-                  <p
-                    className="absolute left-[5px] whitespace-nowrap text-[32px] font-light leading-[normal] tracking-[-1px] text-ink"
-                    style={{ top: Math.min(CHART_HEIGHT + 4 - height, CHART_HEIGHT - 44) }}
-                  >
-                    {u.compliance}%
-                  </p>
+                  <div className="relative shrink-0" style={{ height: HEAD }}>
+                    <p className="absolute left-[5px] right-[5px] top-2 line-clamp-3 text-[12px] leading-4 text-ink-muted" title={u.name}>
+                      {u.name}
+                    </p>
+                    <span className="absolute left-[5px] top-[62px] whitespace-nowrap text-[12px] leading-[normal] text-[#94948f]">
+                      {u.staffCount} staff
+                    </span>
+                  </div>
+                  <div className="relative flex-1 border-t border-dashed border-line-input">
+                    <div
+                      className={cn("absolute bottom-0 left-0 w-[calc(100%-4px)]", u.compliance < COMPLIANT_PERCENT ? BAR_LOW : u.compliance === best ? BAR_BEST : BAR)}
+                      style={{ height: `${pct}%` }}
+                    />
+                    <p
+                      className="absolute left-[5px] whitespace-nowrap text-[15px] font-medium leading-[normal] tracking-[-0.2px] text-ink"
+                      style={{ bottom: `max(0px, calc(${pct}% - 26px))` }}
+                    >
+                      {u.compliance}%
+                    </p>
+                  </div>
                 </li>
               );
             })}

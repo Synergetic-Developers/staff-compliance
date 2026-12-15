@@ -3,7 +3,7 @@ import { db } from "@/db/knex";
 import { fetchOrgUnits } from "@/db/org";
 import { requireSession } from "@/lib/auth-server";
 
-// Departments are derived from Kimai teams, so they are read-only here.
+// Departments are taken from the staff table, so they are read-only here.
 export async function GET() {
   const { error } = await requireSession();
   if (error) return error;
