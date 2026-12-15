@@ -71,8 +71,17 @@ services:
     # So on every start, once Kimai answers, set admin's password from KIMAI_ADMIN_PASSWORD (login: admin).
     post_start:
       - user: www-data
-        command: ["sh", "-c", "until curl -sf -o /dev/null http://127.0.0.1:8001; do sleep 2; done; /opt/kimai/bin/console kimai:user:password admin \"$$ADMINPASS\""]
-    # The image's own HEALTHCHECK (curl http://127.0.0.1:8001) applies; Kimai runs kimai:install before Apache starts.
+        command: ["sh", "-c", "until c=$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8001) && [ \"$$c\" -ge 200 ] && [ \"$$c\" -lt 500 ]; do sleep 2; done; /opt/kimai/bin/console kimai:user:password admin \"$$ADMINPASS\""]
+    # Replaces the image's `curl -f http://127.0.0.1:8001`: Kimai answers 400 to hosts outside TRUSTED_HOSTS, so with a
+    # domain-only list that check never passes. Any status below 500 means Apache and PHP are up.
+    # Kimai runs kimai:install (and migrates a seeded dump) before Apache starts, so a first boot can take minutes.
+    healthcheck:
+      test: ["CMD-SHELL", "c=$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8001) && [ \"$$c\" -ge 200 ] && [ \"$$c\" -lt 500 ]"]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+      start_period: 600s
+      start_interval: 5s
     networks:
       kimai:
       proxy:

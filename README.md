@@ -23,7 +23,7 @@ external `internet-facing` network (`PROXY_NETWORK`), which must exist first (`d
 Caddyfile, using the unique network aliases:
 
 ```caddy
-kimai.example.com {
+mytime.synergetic-consulting.co.ke {
 	reverse_proxy staff-compliance-kimai:8001
 }
 compliance.example.com {
@@ -32,7 +32,8 @@ compliance.example.com {
 ```
 
 Then set `APP_URL=https://compliance.example.com` (rebuild: it is baked into the client bundle) and add the Kimai
-domain to `KIMAI_TRUSTED_HOSTS`, e.g. `^(localhost|kimai\.example\.com)$$`.
+domain to `KIMAI_TRUSTED_HOSTS`, keeping `localhost` and `127.0.0.1`, e.g.
+`^(localhost|127\.0\.0\.1|mytime\.synergetic-consulting\.co\.ke)$$` (in `.env`, `$$` is a literal `$`).
 
 Start order is handled by healthchecks: `kimai-db` → `kimai` (creates its schema) → `dashboard`, whose entrypoint runs
 the dashboard DB migrations, then the Kimai migrations (`staff` table, `v_timesheet_export` view), then starts the server.
