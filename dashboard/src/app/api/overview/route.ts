@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { db } from "@/db/knex";
 import { fetchKimaiStaff, fetchSecondsBetween, fetchWeeklySeconds } from "@/db/kimai";
 import { fetchOrgUnits } from "@/db/org";
 import { requireSession } from "@/lib/auth-server";
@@ -51,7 +50,7 @@ export async function GET(request: Request) {
   const previousExpectedHours = periodExpectedHours(previous);
   const week = mondayOf(period.to);
 
-  const org = await fetchOrgUnits(db);
+  const org = await fetchOrgUnits();
   const { divisions, departments } = org;
 
   // Who may see what: admin/exco see everyone; leads see their own units.

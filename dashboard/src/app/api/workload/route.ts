@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { db } from "@/db/knex";
 import { fetchSecondsBetween, fetchWorkloadStaff } from "@/db/kimai";
 import { fetchOrgUnits } from "@/db/org";
 import { requireSession } from "@/lib/auth-server";
@@ -35,7 +34,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   }
 
-  const org = await fetchOrgUnits(db);
+  const org = await fetchOrgUnits();
   // The selected period and the ones before it: the trend, the streaks and the "vs last" figures.
   const periods = periodsEnding(period);
   const [people, seconds] = await Promise.all([

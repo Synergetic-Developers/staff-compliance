@@ -1,17 +1,9 @@
--- Kimai timesheet export, with staff details taken from `synerget_kimai9`.`staff`.
--- Run against the Kimai database. Not managed by Knex: Kimai owns that schema.
---
--- Kimai users are matched to staff by email (case-insensitive). A Kimai user with
--- no staff row is kept: staff columns are NULL, Name / Staff number fall back to Kimai's.
---
--- `staff`.`Email` must be unique, or timesheet rows are duplicated. Check first:
---   SELECT `Email`, COUNT(*) FROM `staff` GROUP BY `Email` HAVING COUNT(*) > 1;
---
--- The first 23 columns keep their original names and order; staff columns are appended.
-
+-- Kimai timesheet export view, with staff details from `staff` (matched by email, case-insensitive).
+-- Single source: applied by kimai-db init (kimai-db/init/02-v_timesheet_export.sh) and by the Knex
+-- migration src/db/kimai-migrations/20261216000002_create_v_timesheet_export.ts. No DEFINER: the creating user owns it.
 CREATE OR REPLACE
-  ALGORITHM=UNDEFINED DEFINER=`synerget_kimai9`@`localhost` SQL SECURITY DEFINER
-  VIEW `v_timesheet_export` AS
+    ALGORITHM=UNDEFINED SQL SECURITY DEFINER
+    VIEW `v_timesheet_export` AS
 SELECT
   cast(`t`.`start_time` as date) AS `Date`,
   time_format(`t`.`start_time`,'%k:%i') AS `From`,
@@ -38,7 +30,6 @@ SELECT
   `c`.`number` AS `Account`,
   `c`.`vat_id` AS `VAT-ID`,
   `p`.`order_number` AS `Order number`,
-  -- from the staff table
   `s`.`Email` AS `Email`,
   `s`.`Job Title` AS `Job Title`,
   `s`.`Division` AS `Division`,
@@ -53,6 +44,5 @@ FROM `kimai2_timesheet` `t`
   JOIN `kimai2_activities` `a` ON `a`.`id` = `t`.`activity_id`
   JOIN `kimai2_projects` `p` ON `p`.`id` = `t`.`project_id`
   JOIN `kimai2_customers` `c` ON `c`.`id` = `p`.`customer_id`
-  -- COLLATE: the staff table may be imported with a different collation than Kimai's
   LEFT JOIN `staff` `s`
     ON lower(trim(`s`.`Email`)) COLLATE utf8mb4_unicode_ci = lower(trim(`u`.`email`));

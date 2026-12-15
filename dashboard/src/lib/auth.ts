@@ -150,7 +150,7 @@ export const auth = betterAuth({
             "ur.divisionId",
             "ur.departmentId",
           ),
-        fetchOrgUnits(db),
+        fetchOrgUnits(),
       ]);
       const divisionName = (id: string | null | undefined) =>
         org.divisions.find((d) => d.id === id)?.name ?? null;

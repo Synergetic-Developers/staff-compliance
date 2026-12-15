@@ -41,7 +41,7 @@ export async function GET() {
     .orderBy("u.createdAt", "desc");
 
   const userIds = users.map((u) => u.id);
-  const org = await fetchOrgUnits(db);
+  const org = await fetchOrgUnits();
   const grantRows = userIds.length
     ? await db("user_roles as ur")
         .whereIn("ur.userId", userIds)
@@ -156,7 +156,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const orgUnits = await fetchOrgUnits(db);
+  const orgUnits = await fetchOrgUnits();
   if (!divisionIds.every((id) => orgUnits.divisions.some((d) => d.id === id))) {
     return NextResponse.json(
       { message: "One or more selected divisions do not exist." },

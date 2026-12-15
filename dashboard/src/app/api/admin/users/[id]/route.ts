@@ -76,7 +76,7 @@ export async function PATCH(
     return NextResponse.json({ message: scopeError }, { status: 400 });
   }
 
-  const orgUnits = await fetchOrgUnits(db);
+  const orgUnits = await fetchOrgUnits();
   if (!divisionIds.every((unitId) => orgUnits.divisions.some((d) => d.id === unitId))) {
     return NextResponse.json(
       { message: "One or more selected divisions do not exist." },

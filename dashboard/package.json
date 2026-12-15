@@ -14,7 +14,13 @@
     "migrate:rollback": "knex migrate:rollback",
     "migrate:status": "knex migrate:status",
     "migrate:make": "knex migrate:make",
-    "seed:run": "knex seed:run"
+    "seed:run": "knex seed:run",
+    "migrate:kimai:latest": "knex --knexfile knexfile.kimai.ts migrate:latest",
+    "migrate:kimai:rollback": "knex --knexfile knexfile.kimai.ts migrate:rollback",
+    "migrate:kimai:status": "knex --knexfile knexfile.kimai.ts migrate:status",
+    "migrate:kimai:make": "knex --knexfile knexfile.kimai.ts migrate:make",
+    "seed:kimai:run": "knex --knexfile knexfile.kimai.ts seed:run",
+    "db:setup": "bun run migrate:latest && bun run seed:run && bun run migrate:kimai:latest"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.0.1",

@@ -1,5 +1,5 @@
 import type { Knex } from "knex";
-import { kimaiTable } from "../config";
+import { createKimaiKnex } from "../kimai-knex";
 
 /**
  * Org units (divisions/departments) now come from Kimai teams, so the app's own
@@ -9,7 +9,8 @@ import { kimaiTable } from "../config";
  *
  * Existing rows are re-pointed by unit name. A scoped role grant whose unit has
  * no Kimai team is deleted (it would be an unscoped lead); a profile's home unit
- * is just cleared. Requires SELECT on the Kimai database (see KIMAI_DB_NAME).
+ * is just cleared. Reads the Kimai teams over a separate connection (KIMAI_DB_*, SELECT only); skipped when no
+ * role grant or profile references a unit, so a fresh install needs no Kimai.
  */
 
 const normalize = (name: string) =>
@@ -27,9 +28,20 @@ const ALIASES: Record<string, string> = {
 };
 
 export async function up(knex: Knex): Promise<void> {
-  const teams = await knex(kimaiTable("kimai2_teams", "t")).select<
-    { id: number; name: string }[]
-  >("t.id", "t.name");
+  const inUse = await Promise.all(
+    ["user_roles", "staff_profiles"].map((table) =>
+      knex(table).whereNotNull("divisionId").orWhereNotNull("departmentId").first("id"),
+    ),
+  );
+  let teams: { id: number; name: string }[] = [];
+  if (inUse.some(Boolean)) {
+    const kimai = createKimaiKnex();
+    try {
+      teams = await kimai("kimai2_teams").select("id", "name");
+    } finally {
+      await kimai.destroy();
+    }
+  }
   const teamIdByName = new Map(teams.map((t) => [normalize(t.name), String(t.id)]));
 
   const mapUnits = async (table: "divisions" | "departments") => {

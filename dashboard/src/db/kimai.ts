@@ -1,5 +1,4 @@
-import { kimaiTable as table } from "./config";
-import { db } from "./knex";
+import { kimaiDb as db } from "./kimai-knex";
 import { addDays, addWeeks, LOOKBACK_WEEKS, type KimaiStaff } from "@/lib/overview";
 import type { ProjectDayRow } from "@/lib/project-detail";
 import type { ProjectUsage } from "@/lib/projects";
@@ -15,8 +14,8 @@ export async function fetchProjectUsage(
   to: string,
 ): Promise<{ usage: ProjectUsage[]; projectCount: number }> {
   const [rows, [count]] = await Promise.all([
-    db(table("kimai2_timesheet", "ts"))
-      .join(table("kimai2_projects", "p"), "p.id", "ts.project_id")
+    db("kimai2_timesheet as ts")
+      .join("kimai2_projects as p", "p.id", "ts.project_id")
       .where("ts.category", "work")
       .where("ts.date_tz", ">=", from)
       .where("ts.date_tz", "<", addDays(to, 1))
@@ -27,7 +26,7 @@ export async function fetchProjectUsage(
         db.raw("sum(ts.duration) as seconds"),
         db.raw("sum(case when ts.billable = 1 then ts.duration else 0 end) as billableSeconds"),
       ),
-    db(table("kimai2_projects", "p")).countDistinct<{ total: string | number }[]>("p.name as total"),
+    db("kimai2_projects as p").countDistinct<{ total: string | number }[]>("p.name as total"),
   ]);
 
   return {
@@ -59,9 +58,9 @@ export async function fetchWorkloadStaff(): Promise<WorkloadPerson[]> {
 }
 
 function staffQuery() {
-  return db(table("kimai2_users", "u"))
+  return db("kimai2_users as u")
     // COLLATE: the staff table may be imported with a different collation than Kimai's
-    .leftJoin(table("staff", "s"), db.raw("lower(trim(s.Email)) COLLATE utf8mb4_unicode_ci = lower(trim(u.email))"))
+    .leftJoin("staff as s", db.raw("lower(trim(s.Email)) COLLATE utf8mb4_unicode_ci = lower(trim(u.email))"))
     .where({ "u.enabled": 1, "u.system_account": 0 })
     .whereNot("u.roles", "like", "%ROLE_SUPER_ADMIN%")
     .select<KimaiStaff[]>(
@@ -77,7 +76,7 @@ function staffQuery() {
 
 /** Seconds of work logged per user between two dates (`to` inclusive). Running timers count as 0. */
 export async function fetchSecondsBetween(from: string, to: string): Promise<Map<number, number>> {
-  const rows = await db(table("kimai2_timesheet", "ts"))
+  const rows = await db("kimai2_timesheet as ts")
     .where("ts.category", "work")
     .where("ts.date_tz", ">=", from)
     .where("ts.date_tz", "<", addDays(to, 1))
@@ -94,7 +93,7 @@ export async function fetchDailySeconds(
   from: string,
   to: string,
 ): Promise<Map<number, Map<string, number>>> {
-  const rows = await db(table("kimai2_timesheet", "ts"))
+  const rows = await db("kimai2_timesheet as ts")
     .where("ts.category", "work")
     .where("ts.date_tz", ">=", from)
     .where("ts.date_tz", "<", addDays(to, 1))
@@ -124,7 +123,7 @@ export async function fetchWeeklySeconds(
 ): Promise<Map<number, Map<string, number>>> {
   const from = addWeeks(week, -(weeks - 1));
   const to = addWeeks(week, 1); // exclusive
-  const rows = await db(table("kimai2_timesheet", "ts"))
+  const rows = await db("kimai2_timesheet as ts")
     .where("ts.category", "work")
     .where("ts.date_tz", ">=", from)
     .where("ts.date_tz", "<", to)
@@ -153,8 +152,8 @@ export async function fetchProjectSeries(
   to: string,
 ): Promise<{ exists: boolean; rows: ProjectDayRow[] }> {
   const [rows, found] = await Promise.all([
-    db(table("kimai2_timesheet", "ts"))
-      .join(table("kimai2_projects", "p"), "p.id", "ts.project_id")
+    db("kimai2_timesheet as ts")
+      .join("kimai2_projects as p", "p.id", "ts.project_id")
       .where("p.name", name)
       .where("ts.category", "work")
       .where("ts.date_tz", ">=", from)
@@ -166,7 +165,7 @@ export async function fetchProjectSeries(
         db.raw("sum(ts.duration) as seconds"),
         db.raw("sum(case when ts.billable = 1 then ts.duration else 0 end) as billableSeconds"),
       ),
-    db(table("kimai2_projects", "p")).where("p.name", name).first("p.id"),
+    db("kimai2_projects as p").where("p.name", name).first("p.id"),
   ]);
 
   return {
@@ -185,11 +184,11 @@ export async function fetchProjectSeries(
  * logged time on, so a lead can't discover projects outside their units. Capped, as the caller ranks and trims.
  */
 export async function searchProjectNames(term: string, userIds: number[] | null): Promise<string[]> {
-  const rows = await db(table("kimai2_projects", "p"))
+  const rows = await db("kimai2_projects as p")
     .whereRaw("p.name like ?", [`%${term.replace(/[\\%_]/g, "\\$&")}%`])
     .modify((qb) => {
       if (userIds) {
-        qb.whereExists(db(table("kimai2_timesheet", "ts")).whereRaw("ts.project_id = p.id").whereIn("ts.user", userIds));
+        qb.whereExists(db("kimai2_timesheet as ts").whereRaw("ts.project_id = p.id").whereIn("ts.user", userIds));
       }
     })
     .distinct<{ name: string }[]>("p.name")

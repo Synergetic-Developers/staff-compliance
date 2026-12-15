@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { db } from "@/db/knex";
 import { fetchKimaiStaff, fetchProjectSeries, fetchProjectUsage } from "@/db/kimai";
 import { fetchOrgUnits } from "@/db/org";
 import { requireSession } from "@/lib/auth-server";
@@ -52,7 +51,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ name
   const name = decodeProjectName((await params).name);
 
   const range = seriesRange(period, previous, trendWeek);
-  const org = await fetchOrgUnits(db);
+  const org = await fetchOrgUnits();
   const [people, series, { usage }] = await Promise.all([
     fetchKimaiStaff(),
     fetchProjectSeries(name, range.from, range.to),

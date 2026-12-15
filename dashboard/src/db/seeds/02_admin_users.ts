@@ -30,8 +30,9 @@ const USERS: SeedUser[] = [
 
 /**
  * Idempotent: existing users keep their password and profile; only a missing
- * role grant is added. Runs after 01_org_units (divisions/departments must exist).
- * New users must change DEFAULT_TEMP_PASSWORD on first login.
+ * role grant is added. Scoped leads need their unit from the Kimai DB's `staff` table; until that
+ * table exists and is populated they are skipped with a warning, so re-run `seed:run` after the
+ * Kimai migrations and the staff import. New users must change DEFAULT_TEMP_PASSWORD on first login.
  */
 export async function seed(knex: Knex): Promise<void> {
   const password = process.env.DEFAULT_TEMP_PASSWORD?.trim();
@@ -41,7 +42,10 @@ export async function seed(knex: Knex): Promise<void> {
     );
   }
   const passwordHash = await hashPassword(password);
-  const org = await fetchOrgUnits(knex);
+  const org = await fetchOrgUnits().catch((err) => {
+    if (err?.code !== "ER_NO_SUCH_TABLE") throw err;
+    return { divisions: [], departments: [] };
+  });
 
   for (const entry of USERS) {
     await knex.transaction(async (trx) => {
@@ -52,9 +56,10 @@ export async function seed(knex: Knex): Promise<void> {
         ? org.departments.find((d) => d.name.toLowerCase() === entry.departmentName!.toLowerCase())?.id
         : null;
       if (divisionId === undefined || departmentId === undefined) {
-        throw new Error(
-          `Division/department for ${entry.email} not found among the staff table's divisions/departments; check the name.`,
+        console.warn(
+          `Skipped ${entry.email}: division/department not found in the Kimai staff table (not imported yet, or check the name).`,
         );
+        return;
       }
 
       const email = entry.email.toLowerCase();

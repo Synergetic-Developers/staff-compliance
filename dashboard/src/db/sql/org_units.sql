@@ -1,5 +1,5 @@
 -- Distinct divisions and departments from the staff directory.
--- Run against the Kimai database (synerget_kimai9). Read-only.
+-- Run against the Kimai database (KIMAI_DB_NAME). Read-only.
 --
 -- Blank cells are treated as missing (nullif/trim), so "" and "  " never show up as a unit.
 

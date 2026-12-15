@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { db } from "@/db/knex";
 import { fetchOrgUnits } from "@/db/org";
 import { requireSession } from "@/lib/auth-server";
 
@@ -8,7 +7,7 @@ export async function GET() {
   const { error } = await requireSession();
   if (error) return error;
 
-  const { divisions, departments } = await fetchOrgUnits(db);
+  const { divisions, departments } = await fetchOrgUnits();
   return NextResponse.json(
     departments.map((d) => ({
       ...d,

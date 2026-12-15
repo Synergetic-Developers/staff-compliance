@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { db } from "@/db/knex";
 import {
   fetchDailySeconds,
   fetchKimaiStaff,
@@ -58,7 +57,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   }
 
-  const org = await fetchOrgUnits(db);
+  const org = await fetchOrgUnits();
   const [people, daily, seconds, previousSeconds, { usage }] = await Promise.all([
     fetchKimaiStaff(),
     fetchDailySeconds(trendFrom, period.to),

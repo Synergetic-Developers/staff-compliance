@@ -1,5 +1,5 @@
 import type { Knex } from "knex";
-import { kimaiTable } from "../config";
+import { createKimaiKnex } from "../kimai-knex";
 
 /**
  * Org units (divisions/departments) now come from the staff table, and a unit's id is its
@@ -8,7 +8,8 @@ import { kimaiTable } from "../config";
  *
  * A scoped role grant whose unit has no match in the staff table is deleted (it would
  * otherwise become an unscoped lead); a profile's home unit is just cleared.
- * Requires SELECT on the Kimai database (see KIMAI_DB_NAME), which holds `staff` and the teams.
+ * Reads the Kimai teams and `staff` over a separate connection (KIMAI_DB_*, SELECT only); skipped
+ * when no role grant or profile references a unit, so a fresh install needs no Kimai or staff data.
  */
 
 const normalize = (name: string) =>
@@ -25,17 +26,29 @@ const COLUMNS = [
 ] as const;
 
 export async function up(knex: Knex): Promise<void> {
-  const teams = await knex(kimaiTable("kimai2_teams", "t")).select<{ id: number; name: string }[]>("t.id", "t.name");
+  const inUse = await Promise.all(
+    TABLES.map((table) =>
+      knex(table).whereNotNull("divisionId").orWhereNotNull("departmentId").first("id"),
+    ),
+  );
 
   // Plan every change before touching anything.
-  const plan = [];
-  for (const { column, staffColumn } of COLUMNS) {
-    const rows = await knex(kimaiTable("staff", "s"))
-      .distinct<{ name: string }[]>(knex.raw("trim(s.??) as name", [staffColumn]))
-      .whereRaw("nullif(trim(s.??), '') is not null", [staffColumn]);
-    const unitByKey = new Map(rows.map((r) => [normalize(r.name), r.name]));
-    const moves = teams.map((t) => ({ from: String(t.id), to: unitByKey.get(normalize(t.name)) ?? null }));
-    plan.push({ column, moves });
+  const plan: { column: string; moves: { from: string; to: string | null }[] }[] = [];
+  if (inUse.some(Boolean)) {
+    const kimai = createKimaiKnex();
+    try {
+      const teams = await kimai("kimai2_teams").select<{ id: number; name: string }[]>("id", "name");
+      for (const { column, staffColumn } of COLUMNS) {
+        const rows = await kimai("staff as s")
+          .distinct<{ name: string }[]>(kimai.raw("trim(s.??) as name", [staffColumn]))
+          .whereRaw("nullif(trim(s.??), '') is not null", [staffColumn]);
+        const unitByKey = new Map(rows.map((r) => [normalize(r.name), r.name]));
+        const moves = teams.map((t) => ({ from: String(t.id), to: unitByKey.get(normalize(t.name)) ?? null }));
+        plan.push({ column, moves });
+      }
+    } finally {
+      await kimai.destroy();
+    }
   }
 
   for (const table of TABLES) {

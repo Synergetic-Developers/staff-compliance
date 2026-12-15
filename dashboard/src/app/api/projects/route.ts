@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { db } from "@/db/knex";
 import { fetchKimaiStaff, fetchProjectUsage } from "@/db/kimai";
 import { fetchOrgUnits } from "@/db/org";
 import { requireSession } from "@/lib/auth-server";
@@ -38,7 +37,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   }
 
-  const org = await fetchOrgUnits(db);
+  const org = await fetchOrgUnits();
   const [people, { usage, projectCount }] = await Promise.all([
     fetchKimaiStaff(),
     fetchProjectUsage(period.from, period.to),
