@@ -2,3 +2,7 @@
 .env*.local
 !.env.example
 .DS_Store
+
+# Kimai DB dumps (real staff data, password hashes, API tokens): never commit
+kimai-db/init/*.sql
+kimai-db/init/*.sql.gz

@@ -1,0 +1,137 @@
+# Kimai + Staff Compliance dashboard, each with its own MySQL.
+#   cp .env.example .env   # fill every value
+#   docker compose up -d --build
+# Kimai: http://localhost:${KIMAI_PORT:-8001}   Dashboard: http://localhost:${DASHBOARD_PORT:-3000}
+name: staff-compliance
+
+services:
+  kimai-db:
+    image: ${KIMAI_DB_IMAGE:-mysql:8.4}
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${KIMAI_DB_ROOT_PASSWORD:?set in .env}
+      MYSQL_DATABASE: ${KIMAI_DB_NAME:-kimai}
+      MYSQL_USER: ${KIMAI_DB_USER:-kimai}
+      MYSQL_PASSWORD: ${KIMAI_DB_PASSWORD:?set in .env}
+      # Used by kimai-db/init/03-dashboard-readonly.sh
+      DASHBOARD_RO_USER: ${KIMAI_DB_RO_USER:-dashboard_ro}
+      DASHBOARD_RO_PASSWORD: ${KIMAI_DB_RO_PASSWORD:?set in .env}
+    command: --default-storage-engine=innodb --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - kimai-db-data:/var/lib/mysql
+      # First init only, in order: 00 Kimai data, 01 staff, 02 export view, 03 dashboard read-only user.
+      # 00/01 are local dumps (gitignored); without them Kimai starts empty.
+      - ./kimai-db/init:/docker-entrypoint-initdb.d:ro
+      - ./dashboard/src/db/sql:/kimai-sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin -uroot -p$$MYSQL_ROOT_PASSWORD ping -h 127.0.0.1 --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [kimai]
+
+  kimai:
+    image: ${KIMAI_IMAGE:-kimai/kimai2:2.75.0}
+    restart: unless-stopped
+    depends_on:
+      kimai-db:
+        condition: service_healthy
+    environment:
+      APP_ENV: prod
+      APP_SECRET: ${KIMAI_APP_SECRET:?set in .env}
+      TRUSTED_HOSTS: ${KIMAI_TRUSTED_HOSTS:-^(localhost|127\.0\.0\.1)$$}
+      # Behind Caddy: trust the direct peer's X-Forwarded-* so Kimai sees https and the real host.
+      TRUSTED_PROXIES: ${KIMAI_TRUSTED_PROXIES:-127.0.0.1,REMOTE_ADDR}
+      ADMINMAIL: ${KIMAI_ADMIN_EMAIL:?set in .env}
+      ADMINPASS: ${KIMAI_ADMIN_PASSWORD:?set in .env}
+      DATABASE_URL: mysql://${KIMAI_DB_USER:-kimai}:${KIMAI_DB_PASSWORD}@kimai-db:3306/${KIMAI_DB_NAME:-kimai}?charset=utf8mb4&serverVersion=${KIMAI_DB_SERVER_VERSION:-8.4.0}
+    volumes:
+      - kimai-data:/opt/kimai/var/data
+      - kimai-plugins:/opt/kimai/var/plugins
+    ports:
+      - "127.0.0.1:${KIMAI_PORT:-8001}:8001"
+    # The image's own HEALTHCHECK (curl http://127.0.0.1:8001) applies; Kimai runs kimai:install before Apache starts.
+    networks:
+      kimai:
+      proxy:
+        aliases: [staff-compliance-kimai]
+
+  dashboard-db:
+    image: ${DASHBOARD_DB_IMAGE:-mysql:8.4}
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DASHBOARD_DB_ROOT_PASSWORD:?set in .env}
+      MYSQL_DATABASE: ${DASHBOARD_DB_NAME:-staff_compliance}
+      MYSQL_USER: ${DASHBOARD_DB_USER:-dashboard}
+      MYSQL_PASSWORD: ${DASHBOARD_DB_PASSWORD:?set in .env}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - dashboard-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin -uroot -p$$MYSQL_ROOT_PASSWORD ping -h 127.0.0.1 --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [dashboard]
+
+  dashboard:
+    build:
+      context: ./dashboard
+      args:
+        NEXT_PUBLIC_APP_URL: ${APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_API_URL: ${APP_URL:-http://localhost:3000}/api
+    restart: unless-stopped
+    depends_on:
+      dashboard-db:
+        condition: service_healthy
+      kimai:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      # Private compose network: lets mysql2 fetch MySQL 8.4's RSA key (no TLS between containers).
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set in .env}
+      BETTER_AUTH_URL: ${APP_URL:-http://localhost:3000}
+      DB_HOST: dashboard-db
+      DB_PORT: "3306"
+      DB_USER: ${DASHBOARD_DB_USER:-dashboard}
+      DB_PASSWORD: ${DASHBOARD_DB_PASSWORD}
+      DB_NAME: ${DASHBOARD_DB_NAME:-staff_compliance}
+      # Runtime reads Kimai through a SELECT-only user; the kimai migrations use the Kimai owner user.
+      KIMAI_DB_HOST: kimai-db
+      KIMAI_DB_PORT: "3306"
+      KIMAI_DB_USER: ${KIMAI_DB_RO_USER:-dashboard_ro}
+      KIMAI_DB_PASSWORD: ${KIMAI_DB_RO_PASSWORD}
+      KIMAI_DB_NAME: ${KIMAI_DB_NAME:-kimai}
+      KIMAI_DB_MIGRATE_USER: ${KIMAI_DB_USER:-kimai}
+      KIMAI_DB_MIGRATE_PASSWORD: ${KIMAI_DB_PASSWORD}
+      RUN_KIMAI_MIGRATIONS: "true"
+      RUN_SEEDS: ${RUN_SEEDS:-false}
+      DEFAULT_TEMP_PASSWORD: ${DEFAULT_TEMP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-noreply@example.com}
+      USESEND_API_KEY: ${USESEND_API_KEY:-}
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-3000}:3000"
+    networks:
+      kimai:
+      dashboard:
+      proxy:
+        aliases: [staff-compliance-dashboard]
+
+# Neither database publishes a host port: kimai-db is reachable only from `kimai` and `dashboard`.
+# Host ports bind to 127.0.0.1 only; public traffic comes through Caddy on the shared proxy network,
+# which must already exist (docker network create internet-facing).
+networks:
+  kimai:
+  dashboard:
+  proxy:
+    name: ${PROXY_NETWORK:-internet-facing}
+    external: true
+
+volumes:
+  kimai-db-data:
+  kimai-data:
+  kimai-plugins:
+  dashboard-db-data:

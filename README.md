@@ -1,0 +1,85 @@
+# Staff Compliance
+
+| Folder | What |
+|---|---|
+| `dashboard/` | The Staff Compliance app (Next.js, Bun, Knex). See `dashboard/docs/database.md` for both databases, every migration and seed. |
+| `kimai/` | Official Kimai Docker reference files and notes (image tag, env vars). |
+| `kimai-db/init/` | Runs once on a fresh Kimai DB volume: creates the dashboard's SELECT-only user. |
+| `docker-compose.yml` | Kimai + its MySQL, the dashboard + its MySQL. |
+
+## Run everything
+
+```bash
+cp .env.example .env   # fill every blank value (openssl rand -hex 32)
+docker compose up -d --build
+```
+
+- Kimai: http://localhost:8001 (admin = `KIMAI_ADMIN_EMAIL` / `KIMAI_ADMIN_PASSWORD`)
+- Dashboard: http://localhost:3000
+
+Both host ports bind to `127.0.0.1` only. Public access goes through Caddy: `kimai` and `dashboard` join the
+external `internet-facing` network (`PROXY_NETWORK`), which must exist first (`docker network create internet-facing`).
+Caddyfile, using the unique network aliases:
+
+```caddy
+kimai.example.com {
+	reverse_proxy staff-compliance-kimai:8001
+}
+compliance.example.com {
+	reverse_proxy staff-compliance-dashboard:3000
+}
+```
+
+Then set `APP_URL=https://compliance.example.com` (rebuild: it is baked into the client bundle) and add the Kimai
+domain to `KIMAI_TRUSTED_HOSTS`, e.g. `^(localhost|kimai\.example\.com)$$`.
+
+Start order is handled by healthchecks: `kimai-db` → `kimai` (creates its schema) → `dashboard`, whose entrypoint runs
+the dashboard DB migrations, then the Kimai migrations (`staff` table, `v_timesheet_export` view), then starts the server.
+Seeds run only with `RUN_SEEDS=true`.
+
+## Migrations and seeds by hand
+
+```bash
+docker compose exec dashboard bun run migrate:status
+docker compose exec dashboard bun run migrate:kimai:status
+docker compose exec dashboard bun run seed:run
+```
+
+Locally (outside Docker), run the same `bun run …` scripts from `dashboard/` against `dashboard/.env`.
+
+## Kimai DB seed
+
+On a **fresh** `kimai-db` volume, MySQL runs `kimai-db/init/` in order:
+
+| File | What | In git? |
+|---|---|---|
+| `00-kimai-seed.sql` | Kimai data dump, **sanitized** (below) | No (gitignored) |
+| `01-staff.sql` | `staff` table + rows, dumped from the local Kimai DB | No (gitignored) |
+| `02-v_timesheet_export.sh` | Creates the view from `dashboard/src/db/sql/v_timesheet_export.sql` | Yes |
+| `03-dashboard-readonly.sh` | SELECT-only user for the dashboard | Yes |
+
+So `docker compose up` gives Kimai its data, the `staff` table and the view without the dashboard. On boot Kimai
+migrates the dump forward to its image version. Without the two dumps, Kimai starts empty, and the dashboard's Kimai
+migrations create an empty `staff` table and the view.
+
+Init scripts run only once per volume. To re-seed: `docker compose down`, `docker volume rm staff-compliance_kimai-db-data`,
+then `up` again (this deletes the Kimai DB).
+
+**Sanitizing a new Kimai dump** (load it into a scratch MySQL, run this, then `mysqldump` it to `00-kimai-seed.sql`):
+
+```sql
+UPDATE kimai2_users SET password='!', api_token=NULL, totp_secret=NULL, totp_enabled=0,
+  confirmation_token=NULL, password_requested_at=NULL;
+TRUNCATE kimai2_access_token;
+TRUNCATE kimai2_sessions;
+DELETE FROM kimai2_user_preferences WHERE name='__pw_reset__';
+```
+
+Every Kimai password is scrubbed, so users must reset theirs (or an admin sets them via
+`docker compose exec kimai /opt/kimai/bin/console kimai:user:password <username>`).
+
+**Refreshing the staff seed** from the local DB (credentials from `dashboard/.env`):
+
+```bash
+mysqldump -h "$KIMAI_DB_HOST" -u "$KIMAI_DB_USER" -p --no-tablespaces --skip-triggers "$KIMAI_DB_NAME" staff > kimai-db/init/01-staff.sql
+```
