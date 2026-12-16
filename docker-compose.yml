@@ -16,7 +16,9 @@ services:
       # Used by the post_start hook below
       DASHBOARD_RO_USER: ${KIMAI_DB_RO_USER:-dashboard_ro}
       DASHBOARD_RO_PASSWORD: ${KIMAI_DB_RO_PASSWORD:?set in .env}
-    command: --default-storage-engine=innodb --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    # trust-function-creators: lets the `kimai` user create the timesheet change triggers while the binlog is on
+    # (without it MySQL demands SUPER). See the dashboard's kimai migration 20261216000003.
+    command: --default-storage-engine=innodb --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --log-bin-trust-function-creators=1
     volumes:
       - kimai-db-data:/var/lib/mysql
       # Optional seed dumps (00-kimai-seed.sql, 01-staff.sql), loaded only on the volume's first init.

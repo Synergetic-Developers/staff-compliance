@@ -89,17 +89,14 @@ export async function fetchSecondsBetween(from: string, to: string): Promise<Map
 }
 
 /**
- * Cheap change marker for the timesheet table. It moves on insert, edit, delete and when a
- * running timer stops, so the realtime poller can tell when to nudge the browsers.
+ * Change marker for the timesheet table: a counter the triggers in migration
+ * 20261216000003 bump on every insert, update and delete. One-row read, so it costs the same
+ * however much history Kimai holds. The realtime poller compares successive values.
  */
 export async function fetchTimesheetFingerprint(): Promise<string> {
-  const [row] = await db("kimai2_timesheet").select<Record<string, unknown>[]>(
-    db.raw("count(*) as n"),
-    db.raw("max(id) as maxId"),
-    db.raw("max(modified_at) as modifiedAt"),
-    db.raw("coalesce(sum(duration), 0) as seconds"),
-  );
-  return [row.n, row.maxId, row.modifiedAt, row.seconds].join("|");
+  const row = await db("timesheet_change").where({ id: 1 }).first<{ version: string | number }>("version");
+  if (!row) throw new Error("timesheet_change is empty: run `bun run migrate:kimai:latest`");
+  return String(row.version);
 }
 
 /** Seconds of work logged per user per day (keyed "YYYY-MM-DD") between two dates, `to` inclusive. */
