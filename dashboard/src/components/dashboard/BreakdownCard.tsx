@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { BarChart } from "@/components/icons/figma";
 import { Legend } from "@/components/overview/DepartmentChart";
 import { SectionTitle } from "@/components/overview/SectionTitle";
@@ -33,6 +35,9 @@ export function BreakdownCard({ divisions, departments }: BreakdownCardProps) {
   const [kind, setKind] = useState<Kind>("division");
   const units = kind === "division" ? divisions : departments;
   const best = Math.max(...units.map((u) => u.compliance));
+  // The unit page opens on the same period as the dashboard.
+  const period = useSearchParams().toString();
+  const base = kind === "division" ? "/overview/divisions" : "/overview/departments";
 
   return (
     <section className="flex flex-col">
@@ -68,32 +73,33 @@ export function BreakdownCard({ divisions, departments }: BreakdownCardProps) {
             {units.map((u) => {
               const pct = Math.min(u.compliance, 100);
               return (
-                <li
-                  key={u.id}
-                  role="img"
-                  aria-label={`${u.name}: ${u.compliance}% compliance, ${u.staffCount} staff`}
-                  className="flex min-w-[92px] flex-1 flex-col border-l border-line"
-                >
-                  <div className="relative shrink-0" style={{ height: HEAD }}>
-                    <p className="absolute left-[5px] right-[5px] top-2 line-clamp-3 text-[12px] leading-4 text-ink-muted" title={u.name}>
-                      {u.name}
-                    </p>
-                    <span className="absolute left-[5px] top-[62px] whitespace-nowrap text-[12px] leading-[normal] text-[#94948f]">
-                      {u.staffCount} staff
-                    </span>
-                  </div>
-                  <div className="relative flex-1 border-t border-dashed border-line-input">
-                    <div
-                      className={cn("absolute bottom-0 left-0 w-[calc(100%-4px)]", u.compliance < COMPLIANT_PERCENT ? BAR_LOW : u.compliance === best ? BAR_BEST : BAR)}
-                      style={{ height: `${pct}%` }}
-                    />
-                    <p
-                      className="absolute left-[5px] whitespace-nowrap text-[15px] font-medium leading-[normal] tracking-[-0.2px] text-ink"
-                      style={{ bottom: `max(0px, calc(${pct}% - 26px))` }}
-                    >
-                      {u.compliance}%
-                    </p>
-                  </div>
+                <li key={u.id} className="flex min-w-[92px] flex-1 border-l border-line">
+                  <Link
+                    href={`${base}/${encodeURIComponent(u.id)}${period ? `?${period}` : ""}`}
+                    aria-label={`${u.name}: ${u.compliance}% compliance, ${u.staffCount} staff`}
+                    className="group flex flex-1 flex-col outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <div className="relative shrink-0" style={{ height: HEAD }}>
+                      <p className="absolute left-[5px] right-[5px] top-2 line-clamp-3 text-[12px] leading-4 text-ink-muted group-hover:underline" title={u.name}>
+                        {u.name}
+                      </p>
+                      <span className="absolute left-[5px] top-[62px] whitespace-nowrap text-[12px] leading-[normal] text-[#94948f]">
+                        {u.staffCount} staff
+                      </span>
+                    </div>
+                    <div className="relative flex-1 border-t border-dashed border-line-input">
+                      <div
+                        className={cn("absolute bottom-0 left-0 w-[calc(100%-4px)]", u.compliance < COMPLIANT_PERCENT ? BAR_LOW : u.compliance === best ? BAR_BEST : BAR)}
+                        style={{ height: `${pct}%` }}
+                      />
+                      <p
+                        className="absolute left-[5px] whitespace-nowrap text-[15px] font-medium leading-[normal] tracking-[-0.2px] text-ink"
+                        style={{ bottom: `max(0px, calc(${pct}% - 26px))` }}
+                      >
+                        {u.compliance}%
+                      </p>
+                    </div>
+                  </Link>
                 </li>
               );
             })}
