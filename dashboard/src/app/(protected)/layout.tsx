@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { RealtimeSync } from "@/components/layout/RealtimeSync";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 export default function ProtectedLayout({
@@ -12,6 +13,7 @@ export default function ProtectedLayout({
   return (
     <AppLayout>
       <ProtectedRoute showWhilePending fallback={<PageSkeleton label="Loading" heights={[360, 320]} />}>
+        <RealtimeSync />
         {children}
       </ProtectedRoute>
     </AppLayout>
