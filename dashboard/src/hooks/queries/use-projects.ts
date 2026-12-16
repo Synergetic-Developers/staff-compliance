@@ -1,9 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getProjects } from "@/api/projects";
+import { getProjects, type ProjectsParams } from "@/api/projects";
 import { queryKeys } from "@/api/query-keys";
-import type { PeriodParams } from "@/lib/period";
 
-export function useProjects(params: PeriodParams) {
+export function useProjects(params: ProjectsParams) {
   return useQuery({
     queryKey: queryKeys.projects.detail(params),
     queryFn: () => getProjects(params),

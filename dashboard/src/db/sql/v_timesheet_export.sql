@@ -1,6 +1,6 @@
 -- Kimai timesheet export view, with staff details from `staff` (matched by email, case-insensitive).
--- Single source: applied by kimai-db init (kimai-db/init/02-v_timesheet_export.sh) and by the Knex
--- migration src/db/kimai-migrations/20261216000002_create_v_timesheet_export.ts. No DEFINER: the creating user owns it.
+-- Applied by the Knex migration src/db/kimai-migrations/20261216000002_create_v_timesheet_export.ts,
+-- which the dashboard container runs on every start. No DEFINER: the creating user owns it.
 CREATE OR REPLACE
     ALGORITHM=UNDEFINED SQL SECURITY DEFINER
     VIEW `v_timesheet_export` AS

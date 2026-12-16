@@ -1,4 +1,5 @@
 import type { OverviewParams } from "@/api/overview";
+import type { ProjectsParams } from "@/api/projects";
 import type { PeriodParams } from "@/lib/period";
 
 export const queryKeys = {
@@ -21,7 +22,7 @@ export const queryKeys = {
     detail: (params: OverviewParams) => ["overview", params] as const,
   },
   projects: {
-    detail: (params: PeriodParams) => ["projects", params] as const,
+    detail: (params: ProjectsParams) => ["projects", params] as const,
     item: (name: string, params: PeriodParams) => ["projects", name, params] as const,
   },
   staff: {

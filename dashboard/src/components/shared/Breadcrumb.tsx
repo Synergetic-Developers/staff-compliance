@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronRight, ChevronsUpDown, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Check, ChevronRight, ChevronsUpDown, Search } from "lucide-react";
 import { SHEET } from "@/components/ui/sheet";
 import { useOutsideClick } from "@/hooks/use-outside-click";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,7 @@ function OptionList({ items, selectedId, onSelect }: CrumbSwitch) {
   return (
     <>
       {searchable && (
-        <label className="mb-1 flex items-center gap-2 rounded-xl bg-field px-3 py-1.5">
+        <label className="mb-1 flex items-center gap-2 rounded-xl bg-field px-3 py-1.5 max-lg:min-h-11">
           <Search className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
           <input
             autoFocus
@@ -61,7 +62,7 @@ function OptionList({ items, selectedId, onSelect }: CrumbSwitch) {
             aria-selected={item.id === selectedId}
             onClick={() => onSelect(item.id)}
             className={cn(
-              "flex cursor-pointer items-center gap-3 whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] hover:bg-field",
+              "flex cursor-pointer items-center gap-3 whitespace-nowrap rounded-xl px-3 py-1.5 text-[14px] hover:bg-field max-lg:min-h-11",
               item.id === selectedId && "bg-field font-medium",
             )}
           >
@@ -87,7 +88,7 @@ function CrumbSwitcher({ items, selectedId, onSelect }: CrumbSwitch) {
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex size-5 cursor-pointer items-center justify-center rounded text-ink-muted hover:text-ink"
+        className="relative flex size-5 cursor-pointer items-center justify-center rounded text-ink-muted before:absolute before:-inset-3 before:content-[''] hover:text-ink lg:before:hidden"
       >
         <ChevronsUpDown className="size-3.5" aria-hidden />
       </button>
@@ -115,16 +116,29 @@ function CrumbSwitcher({ items, selectedId, onSelect }: CrumbSwitch) {
 /** Same crumb trail as the Risk register: brand-coloured links, a small chevron between, the current page muted. */
 export function Breadcrumb({ items, tone = "brand" }: BreadcrumbProps) {
   const plain = tone === "plain";
+  const router = useRouter();
+  const parent = items.findLast((crumb) => crumb.href)?.href;
+  // shortcut: history.length also counts other sites, so a tab opened straight on a page may still try to go "back" out of the app; upgrade to the Navigation API's canGoBack once Safari ships it
+  const back = () => (window.history.length > 1 ? router.back() : parent && router.push(parent));
   return (
     <nav
       aria-label="Breadcrumb"
-      className={cn("flex flex-wrap items-center pb-3 leading-normal", plain ? "gap-2 text-[13px]" : "gap-1.5 text-[14px]")}
+      className={cn("flex flex-wrap items-center pb-3 leading-normal", plain ? "gap-2 text-[14px]" : "gap-1.5 text-[14px]")}
     >
+      <button
+        type="button"
+        onClick={back}
+        aria-label="Back to the previous page"
+        title="Back"
+        className="relative mr-1 flex size-6 cursor-pointer items-center justify-center rounded-full text-ink-muted before:absolute before:-inset-2.5 before:content-[''] hover:bg-field hover:text-ink lg:before:hidden"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+      </button>
       {items.map((crumb, i) => (
         <span key={crumb.label} className="contents">
           {i > 0 && <ChevronRight className="size-3 text-ink-muted" aria-hidden />}
           {crumb.href ? (
-            <Link href={crumb.href} className={cn("hover:underline", plain ? "text-ink-muted" : "text-brand")}>
+            <Link href={crumb.href} className={cn("relative before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] hover:underline lg:before:hidden", plain ? "text-ink-muted" : "text-brand")}>
               {crumb.label}
             </Link>
           ) : (

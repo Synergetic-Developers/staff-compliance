@@ -19,7 +19,7 @@ export function PageSkeleton({ label, heights, breadcrumb, title }: PageSkeleton
         {breadcrumb && <Skeleton className="mb-3 h-5 w-56" />}
         <div className="flex flex-wrap items-end justify-between gap-3">
           {title ? <h1 className={PAGE_TITLE}>{title}</h1> : <Skeleton className="h-[37px] w-56" />}
-          <Skeleton className="h-9 w-[260px] rounded-full" />
+          <Skeleton className="h-9 w-[260px] max-w-full rounded-full" />
         </div>
       </div>
       <div className="flex flex-col gap-8">

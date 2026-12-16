@@ -23,7 +23,7 @@ external `internet-facing` network (`PROXY_NETWORK`), which must exist first (`d
 Caddyfile, using the unique network aliases:
 
 ```caddy
-kimai.example.com {
+mytime.synergetic-consulting.co.ke {
 	reverse_proxy staff-compliance-kimai:8001
 }
 compliance.example.com {
@@ -32,7 +32,8 @@ compliance.example.com {
 ```
 
 Then set `APP_URL=https://compliance.example.com` (rebuild: it is baked into the client bundle) and add the Kimai
-domain to `KIMAI_TRUSTED_HOSTS`, e.g. `^(localhost|kimai\.example\.com)$$`.
+domain to `KIMAI_TRUSTED_HOSTS`, keeping `localhost` and `127.0.0.1`, e.g.
+`^(localhost|127\.0\.0\.1|mytime\.synergetic-consulting\.co\.ke)$$` (in `.env`, `$$` is a literal `$`).
 
 Start order is handled by healthchecks: `kimai-db` → `kimai` (creates its schema) → `dashboard`, whose entrypoint runs
 the dashboard DB migrations, then the Kimai migrations (`staff` table, `v_timesheet_export` view), then starts the server.
@@ -50,18 +51,20 @@ Locally (outside Docker), run the same `bun run …` scripts from `dashboard/` a
 
 ## Kimai DB seed
 
-On a **fresh** `kimai-db` volume, MySQL runs `kimai-db/init/` in order:
+The stack needs only `docker-compose.yml` and `.env`. Seed data is optional: on a **fresh** `kimai-db` volume,
+MySQL loads whatever dumps are in `kimai-db/init/` (next to the compose file), in order:
 
-| File | What | In git? |
-|---|---|---|
-| `00-kimai-seed.sql` | Kimai data dump, **sanitized** (below) | No (gitignored) |
-| `01-staff.sql` | `staff` table + rows, dumped from the local Kimai DB | No (gitignored) |
-| `02-v_timesheet_export.sh` | Creates the view from `dashboard/src/db/sql/v_timesheet_export.sql` | Yes |
-| `03-dashboard-readonly.sh` | SELECT-only user for the dashboard | Yes |
+| File | What |
+|---|---|
+| `00-kimai-seed.sql` | Kimai data dump, **sanitized** (below). Gitignored |
+| `01-staff.sql` | `staff` table + rows, dumped from the local Kimai DB. Gitignored |
 
-So `docker compose up` gives Kimai its data, the `staff` table and the view without the dashboard. On boot Kimai
-migrates the dump forward to its image version. Without the two dumps, Kimai starts empty, and the dashboard's Kimai
-migrations create an empty `staff` table and the view.
+Kimai then migrates the dump forward to its image version. The dashboard's Kimai migrations, which run on every
+dashboard start, create the `v_timesheet_export` view and an empty `staff` table if no dump provided one. Without the
+dumps Kimai simply starts empty.
+
+Also on **every** `kimai-db` start, a hook in the compose file creates the dashboard's SELECT-only user
+(`KIMAI_DB_RO_USER`) or resets its password from `.env`, so changing that password in `.env` just needs a restart.
 
 Init scripts run only once per volume. To re-seed: `docker compose down`, `docker volume rm staff-compliance_kimai-db-data`,
 then `up` again (this deletes the Kimai DB).
@@ -92,7 +95,7 @@ mysqldump -h "$KIMAI_DB_HOST" -u "$KIMAI_DB_USER" -p --no-tablespaces --skip-tri
 
 1. **Tests**: `test.yml` (typecheck, lint, vitest), which also runs on every pull request.
 2. **Build & push**: builds `dashboard/` and pushes `<DOCKERHUB_USERNAME>/synergetic-staff-compliance:latest` and `:<merge sha>` to Docker Hub.
-3. **Deploy**: SSHes to the server with the private key, updates the checkout to `origin/main`, then
+3. **Deploy**: copies `docker-compose.yml` to the server and SSHes in with the private key, then
    `docker compose pull` → `docker compose up -d --wait`, with the dashboard pinned to the merge sha. There is no `down`:
    only containers whose image or config changed are recreated (normally just the dashboard), so Kimai stays up.
    The dashboard runs its migrations on start, so there is no separate migrate step.
@@ -107,6 +110,7 @@ mysqldump -h "$KIMAI_DB_HOST" -u "$KIMAI_DB_USER" -p --no-tablespaces --skip-tri
 | `VPS_APP_DIR` | Optional, default `/root/www/staff-compliance` |
 | `APP_URL` | Public dashboard URL, e.g. `https://compliance.example.com` (baked into the image) |
 
-**One-time server setup** in `VPS_APP_DIR`: clone this repo, create `.env` from `.env.example` (same `APP_URL`), copy the
-gitignored seed dumps into `kimai-db/init/`, and make sure the `internet-facing` network exists. The deploy never touches
-`.env`, the dumps or the volumes.
+**One-time server setup** in `VPS_APP_DIR` (no repo checkout needed): create `.env` from `.env.example` (same
+`APP_URL`), optionally copy the seed dumps into `kimai-db/init/` **before the first start**, and make sure the
+`internet-facing` network exists. Each deploy overwrites `docker-compose.yml` only; it never touches `.env`, the dumps or
+the volumes.

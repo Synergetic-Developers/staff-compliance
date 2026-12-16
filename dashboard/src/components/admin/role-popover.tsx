@@ -39,11 +39,11 @@ function RoleList({ rows }: { rows: Row[] }) {
             {scope.length ? (
               <span className="flex flex-wrap gap-1.5">
                 {scope.map((s) => (
-                  <span key={s} className="rounded-md bg-field px-2 py-0.5 text-[12px] leading-normal text-ink-muted">{s}</span>
+                  <span key={s} className="rounded-md bg-field px-2 py-0.5 text-[13px] leading-normal text-ink-muted">{s}</span>
                 ))}
               </span>
             ) : (
-              <span className="text-[12px] leading-normal text-placeholder">{empty}</span>
+              <span className="text-[13px] leading-normal text-placeholder">{empty}</span>
             )}
           </span>
         </li>

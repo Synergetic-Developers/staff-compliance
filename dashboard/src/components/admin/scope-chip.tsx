@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { EASE, HoverPopover, usePopover } from "@/components/ui/hover-popover";
 import { cn } from "@/lib/utils";
 
-const CHIP = "flex h-[34px] cursor-pointer items-center gap-1.5 rounded-t-sm px-3.5 text-[14px] font-medium leading-[1.4]";
+const CHIP = "flex h-11 cursor-pointer items-center gap-1.5 rounded-t-sm px-3.5 text-[14px] font-medium leading-[1.4] sm:h-[34px]";
 
 /** One role as a toggle chip. `count` is how many departments/divisions it is scoped to; 0 shows red. */
 export function RoleChip({ name, on, count, ...props }: { name: string; on: boolean; count?: number } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -13,7 +13,7 @@ export function RoleChip({ name, on, count, ...props }: { name: string; on: bool
       {on && <Check className="size-3.5" aria-hidden />}
       {name}
       {on && count !== undefined && (
-        <span className={cn("rounded-full px-1.5 text-[12px] leading-[1.5]", count ? "bg-white/20" : "bg-danger-bg text-danger-fg")}>{count}</span>
+        <span className={cn("rounded-full px-1.5 text-[13px] leading-[1.5]", count ? "bg-white/20" : "bg-danger-bg text-danger-fg")}>{count}</span>
       )}
     </button>
   );
@@ -33,7 +33,7 @@ function ScopeList({ title, options, selected, onToggle, onRemove }: {
   });
   return (
     <div className="flex flex-col">
-      <p className="px-3 pb-1 pt-2 text-[12px] font-medium leading-normal text-placeholder">{title}</p>
+      <p className="px-3 pb-1 pt-2 text-[13px] font-medium leading-normal text-placeholder">{title}</p>
       {options.length === 0 && <p className="px-3 py-2 text-[13px] text-ink-muted">Nothing to choose from.</p>}
       <ul className="flex flex-col">
         {options.map((o, i) => {
@@ -41,7 +41,7 @@ function ScopeList({ title, options, selected, onToggle, onRemove }: {
           const s = stagger(i);
           return (
             <li key={o.id} style={s.style} className={s.className}>
-              <button type="button" aria-pressed={on} onClick={() => onToggle(o.id)} className={cn("flex h-10 w-full cursor-pointer items-center gap-3 rounded-t-sm px-3 text-left transition-colors duration-300", on ? "bg-field" : "hover:bg-subtle")}>
+              <button type="button" aria-pressed={on} onClick={() => onToggle(o.id)} className={cn("flex h-11 w-full cursor-pointer items-center gap-3 sm:h-10 rounded-t-sm px-3 text-left transition-colors duration-300", on ? "bg-field" : "hover:bg-subtle")}>
                 <Check className={cn("size-4 shrink-0 transition-opacity duration-300", on ? "opacity-100" : "opacity-0")} strokeWidth={2} aria-hidden />
                 <span className="min-w-0 flex-1 truncate text-[14px] font-medium leading-[1.4]">{o.name}</span>
               </button>
@@ -50,7 +50,7 @@ function ScopeList({ title, options, selected, onToggle, onRemove }: {
         })}
       </ul>
       {onRemove && (
-        <button type="button" onClick={() => { onRemove(); close(); }} className="mt-1.5 flex h-9 w-full cursor-pointer items-center justify-center rounded-t-sm bg-danger-bg px-3 text-center text-[13px] font-medium text-danger-fg transition-opacity duration-300 hover:opacity-80">
+        <button type="button" onClick={() => { onRemove(); close(); }} className="mt-1.5 flex h-11 w-full sm:h-9 cursor-pointer items-center justify-center rounded-t-sm bg-danger-bg px-3 text-center text-[14px] font-medium text-danger-fg transition-opacity duration-300 hover:opacity-80">
           Remove role
         </button>
       )}

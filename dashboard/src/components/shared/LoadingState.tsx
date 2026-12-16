@@ -18,12 +18,12 @@ export function LoadingState({
       aria-live="polite"
       className={cn(
         "flex flex-col items-center justify-center gap-3 text-ink-muted",
-        fullPage ? "min-h-screen" : "py-12",
+        fullPage ? "min-h-[100dvh]" : "py-12",
         className,
       )}
     >
       <LoaderCircle className="size-[22px] animate-spin motion-reduce:animate-none" aria-hidden />
-      <p className="text-[13px] leading-normal">{label}</p>
+      <p className="text-[14px] leading-normal">{label}</p>
     </div>
   );
 }

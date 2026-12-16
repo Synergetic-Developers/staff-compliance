@@ -1,15 +1,18 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 import Link from "next/link";
 import { SearchX } from "lucide-react";
 import { BarChart, UsersSmall } from "@/components/icons/figma";
 import { Pager } from "@/components/overview/Pager";
 import { PillSelect } from "@/components/overview/PillSelect";
 import { SectionTitle } from "@/components/overview/SectionTitle";
+import { DownloadButton } from "@/components/shared/DownloadButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FilterHeader } from "@/components/shared/FilterHeader";
+import { STICKY_FIRST } from "@/components/projects/ProjectsTable";
 import { GroupHeaderRow, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
+import { usePersistedState } from "@/hooks/use-persisted-state";
 import { cn } from "@/lib/utils";
 import { GROUP_KEYS, type GroupKey, type WatchRow, type WorkloadGroup, type WorkloadResponse } from "@/lib/workload";
 
@@ -26,7 +29,7 @@ const ALERT_SHARE = 10;
 
 const UNIT_TITLE = { day: "Day", week: "Week", month: "Month" } as const;
 
-const HEAD = "text-left text-[13px] font-medium text-white";
+const HEAD = "text-left text-[14px] font-medium text-white";
 const num = (n: number) => n.toLocaleString("en-US");
 
 function Amount({ value, unit, className }: { value: string | number; unit: string; className?: string }) {
@@ -45,7 +48,7 @@ function Overloaded({ g }: { g: WorkloadGroup }) {
   return (
     <span className={cn("flex items-baseline gap-1.5 whitespace-nowrap", alert ? "text-low" : "text-body")}>
       <span className={cn("text-sm font-medium", !alert && "text-ink")}>{g.overloaded}</span>
-      <span className="text-[13px]">
+      <span className="text-[14px]">
         of {num(g.staff)} · {share}%
       </span>
     </span>
@@ -53,12 +56,12 @@ function Overloaded({ g }: { g: WorkloadGroup }) {
 }
 
 export function GroupTable({ data }: { data: WorkloadResponse }) {
-  const [key, setKey] = useState<GroupKey>("division");
+  const [key, setKey] = usePersistedState<GroupKey>("group:key", "division");
   const groups = data.groups[key];
   const withLead = key === "division";
 
   const row = (g: WorkloadGroup, total = false) => (
-    <tr key={g.name} className={cn("border-t border-line", total ? "h-12 bg-field" : "h-[52px]")}>
+    <tr key={g.name} className={cn("border-t border-line", total ? "h-12 bg-field" : "h-[52px] bg-canvas")}>
       <td className="truncate pl-5 pr-2 text-sm font-medium text-ink">{g.name}</td>
       {withLead && <td className="truncate pr-2 text-sm text-body">{g.lead ?? ""}</td>}
       <td className="text-sm font-medium text-ink">{num(g.staff)}</td>
@@ -86,12 +89,12 @@ export function GroupTable({ data }: { data: WorkloadResponse }) {
         />
       </div>
 
-      <div className="overflow-x-auto">
+      <div className={cn("overflow-x-auto", STICKY_FIRST)}>
         <table className="w-full min-w-[860px] table-fixed border-collapse">
           <thead>
             <tr className="h-11 bg-head">
               {/* Shares of the full width, so the columns spread evenly instead of the last one taking the slack. */}
-              <th scope="col" className={cn(HEAD, "pl-5", withLead ? "w-[26%]" : "w-[32%]")}>
+              <th scope="col" className={cn(HEAD, "pl-5 max-md:w-[160px]", withLead ? "w-[26%]" : "w-[32%]")}>
                 {GROUP_LABEL[key]}
               </th>
               {withLead && (
@@ -148,11 +151,11 @@ const namesOf = (values: (string | null)[]) =>
   [...new Set(values.filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b)).map((v) => [v, v] as const);
 
 export function WatchTable({ data }: { data: WorkloadResponse }) {
-  const [pageSize, setPageSize] = useState(8);
-  const [page, setPage] = useState(0);
-  const [groupBy, setGroupBy] = useState<GroupBy>("none");
-  const [division, setDivision] = useState("all");
-  const [department, setDepartment] = useState("all");
+  const [pageSize, setPageSize] = usePersistedState("watch:pageSize", 8);
+  const [page, setPage] = usePersistedState("watch:page", 0);
+  const [groupBy, setGroupBy] = usePersistedState<GroupBy>("watch:groupBy", "none");
+  const [division, setDivision] = usePersistedState("watch:division", "all");
+  const [department, setDepartment] = usePersistedState("watch:department", "all");
   const { collapsed, toggle } = useCollapsedGroups();
 
   const all = data.watch;
@@ -216,16 +219,26 @@ export function WatchTable({ data }: { data: WorkloadResponse }) {
               }}
             />
           )}
+          {all.length > 0 && (
+            <DownloadButton
+              filename="staff-to-watch"
+              count={rows.length}
+              build={() => ({
+                header: ["Name", "Title", "Division", "Department", `Hours this ${unit}`, `${UNIT_TITLE[unit]}s over ${data.overloadHours} hrs`, "Status"],
+                rows: rows.map((r) => [r.name, r.title, r.division, r.department, r.hours, r.periodsOver, r.status]),
+              })}
+            />
+          )}
         </div>
       </div>
 
       {all.length > 0 && (
         <div>
-          <div className="overflow-x-auto">
+          <div className={cn("overflow-x-auto", STICKY_FIRST)}>
             <table className="w-full min-w-[1000px] table-fixed border-collapse">
               <thead>
                 <tr className="h-11 bg-head">
-                  <th scope="col" className={cn(HEAD, "w-[22%] pl-5")}>Name</th>
+                  <th scope="col" className={cn(HEAD, "w-[22%] pl-5 max-md:w-[160px]")}>Name</th>
                   {filterHeader("Division", "divisions", divisions, division, setDivision, "w-[20%]")}
                   {filterHeader("Department", "departments", departments, department, setDepartment, "w-[20%]")}
                   <th scope="col" className={cn(HEAD, "w-[10%]")}>This {unit}</th>
@@ -236,13 +249,15 @@ export function WatchTable({ data }: { data: WorkloadResponse }) {
               <tbody>
                 {visible.length === 0 && (
                   <tr>
-                    <td colSpan={6}>
-                      <EmptyState
-                        icon={SearchX}
-                        title="No staff found"
-                        description="Try a different division or department."
-                        className="py-10"
-                      />
+                    <td colSpan={6} className="!static">
+                      <div className="sticky left-0 w-[calc(100vw-2rem)] md:w-auto">
+                        <EmptyState
+                          icon={SearchX}
+                          title="No staff found"
+                          description="Try a different division or department."
+                          className="py-10"
+                        />
+                      </div>
                     </td>
                   </tr>
                 )}
@@ -267,7 +282,7 @@ export function WatchTable({ data }: { data: WorkloadResponse }) {
                         />
                       )}
                       {open && (
-                        <tr className="h-[60px] border-t border-line">
+                        <tr className="h-[60px] border-t border-line bg-canvas">
                           <td className="overflow-hidden pl-5 pr-2">
                             <Link href={href(r)} className="block outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                               <TwoLine top={r.name} bottom={r.title} />

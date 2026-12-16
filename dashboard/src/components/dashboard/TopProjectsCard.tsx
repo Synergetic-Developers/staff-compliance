@@ -1,3 +1,7 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { FolderSm } from "@/components/icons/figma";
 import { SectionTitle } from "@/components/overview/SectionTitle";
 import type { ProjectRow } from "@/lib/projects";
@@ -31,6 +35,8 @@ const TOP_PROJECTS = 5;
 
 export function TopProjectsCard({ projects: all }: TopProjectsCardProps) {
   const projects = all.slice(0, TOP_PROJECTS);
+  // The project page opens on the same period as the dashboard.
+  const period = useSearchParams().toString();
   const max = Math.max(...projects.map((p) => p.share), 1);
   // Each box owns STEP of the list for every box from it down to the smallest, so names and hours are
   // never covered; the list's spare height beyond that is shared out by share. This always fits, so the
@@ -41,7 +47,7 @@ export function TopProjectsCard({ projects: all }: TopProjectsCardProps) {
   );
   return (
     <section className="flex flex-col">
-      <div className="flex h-[30px] items-center">
+      <div className="flex min-h-[30px] items-center">
         <SectionTitle icon={FolderSm}>Top projects by hours logged</SectionTitle>
       </div>
 
@@ -63,16 +69,21 @@ export function TopProjectsCard({ projects: all }: TopProjectsCardProps) {
                   background: tint(i),
                 }}
               >
-                <p className="absolute left-4 right-14 top-2 truncate text-[12px] leading-4 text-ink-muted" title={p.name}>
-                  {p.name}
-                </p>
-                <p className="absolute left-4 top-[26px] whitespace-nowrap leading-[normal]">
-                  <span className="text-[15px] font-medium tracking-[-0.2px] text-ink">{num(p.hours)}</span>
-                  <span className="text-[12px] text-body"> hrs</span>
-                </p>
-                <p className="absolute right-5 top-1.5 text-[15px] font-medium leading-[normal] tracking-[-0.2px] text-ink">
-                  {p.share}%
-                </p>
+                <Link
+                  href={`/projects/${encodeURIComponent(p.name)}${period ? `?${period}` : ""}`}
+                  className="group absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <p className="absolute left-4 right-14 top-2 truncate text-[12px] leading-4 text-ink-muted group-hover:underline" title={p.name}>
+                    {p.name}
+                  </p>
+                  <p className="absolute left-4 top-[26px] whitespace-nowrap leading-[normal]">
+                    <span className="text-[15px] font-medium tracking-[-0.2px] text-ink">{num(p.hours)}</span>
+                    <span className="text-[12px] text-body"> hrs</span>
+                  </p>
+                  <p className="absolute right-5 top-1.5 text-[15px] font-medium leading-[normal] tracking-[-0.2px] text-ink">
+                    {p.share}%
+                  </p>
+                </Link>
               </li>
             ))}
           </ol>

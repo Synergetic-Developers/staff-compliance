@@ -4,8 +4,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Users } from "lucide-react";
 import { ApiError } from "@/api/client";
 import { Building, Layers, UsersLarge, UsersSmall } from "@/components/icons/figma";
+import { ComplianceSparkline } from "@/components/overview/ComplianceSparkline";
 import { ComplianceSummary } from "@/components/overview/ComplianceSummary";
 import { DepartmentChart } from "@/components/overview/DepartmentChart";
+import { DivisionProjects } from "@/components/overview/DivisionProjects";
 import { SectionTitle } from "@/components/overview/SectionTitle";
 import { StaffTable } from "@/components/overview/StaffTable";
 import { type Crumb } from "@/components/shared/Breadcrumb";
@@ -18,7 +20,6 @@ import { useOrgUnits } from "@/hooks/queries/use-org-units";
 import { usePeriodParams } from "@/hooks/use-period-params";
 import type { OverviewScope } from "@/lib/overview";
 import { periodExpectedHours } from "@/lib/period";
-import { overloadHours } from "@/lib/workload";
 
 interface OverviewPageProps {
   divisionId?: string;
@@ -97,7 +98,6 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
       key={data.scope.kind}
       staff={data.staff}
       expectedHours={periodExpectedHours(data.period)}
-      overloadHours={overloadHours(data.period)}
       showDivision={data.scope.kind !== "division"}
       showStreak={data.period.mode === "week"}
     />
@@ -115,7 +115,7 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
 
       <div className={`transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}>
         {data.scope.kind === "division" && (
-          <div className="grid gap-12 lg:grid-cols-[360px_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-[360px_minmax(0,1fr)]">
             <div className="space-y-[38px]">
               <ComplianceSummary
                 label="Division compliance"
@@ -124,22 +124,31 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
                 mode={data.period.mode}
               />
               {data.departments.length > 0 && <DepartmentChart departments={data.departments} />}
+              {data.trend.length > 0 && <ComplianceSparkline trend={data.trend} mode={data.period.mode} />}
             </div>
-            <section className="space-y-[13px]">
-              <SectionTitle icon={UsersSmall}>Staff</SectionTitle>
-              {table}
-            </section>
+            <div className="space-y-[38px]">
+              <section className="space-y-[13px]">
+                <SectionTitle icon={UsersSmall}>Staff</SectionTitle>
+                {table}
+              </section>
+              <DivisionProjects divisionId={data.scope.id} />
+            </div>
           </div>
         )}
 
         {data.scope.kind === "department" && (
           <div className="space-y-5">
-            <ComplianceSummary
-              label="Department compliance"
-              value={data.compliance}
-              previous={data.previousCompliance}
-              mode={data.period.mode}
-            />
+            <div className="grid w-full grid-cols-1 gap-x-16 gap-y-4 sm:w-fit sm:grid-cols-2">
+              <ComplianceSummary
+                label="Department compliance"
+                value={data.compliance}
+                previous={data.previousCompliance}
+                mode={data.period.mode}
+              />
+              {data.trend.length > 0 && (
+                <ComplianceSparkline trend={data.trend} mode={data.period.mode} plotClassName="h-11" />
+              )}
+            </div>
             {table}
           </div>
         )}

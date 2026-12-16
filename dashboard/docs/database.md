@@ -37,10 +37,10 @@ Seeds:
 Kimai creates its own schema (`kimai2_*`) on first boot. We never touch it. Our migrations add:
 
 1. `20261216000001_create_staff_table` - the `staff` directory (columns match the staff spreadsheet for a 1:1 CSV import). `CREATE TABLE IF NOT EXISTS`, so existing data is kept. `down` refuses to drop a non-empty table. **Does not need Kimai's tables**, but the database must exist.
-2. `20261216000002_create_v_timesheet_export` - `CREATE OR REPLACE VIEW v_timesheet_export` (timesheet plus staff columns), from `src/db/sql/v_timesheet_export.sql`, the same file `kimai-db` init applies. **Needs Kimai to have completed its first boot**: it checks that `kimai2_timesheet`, `kimai2_users`, etc. exist and fails with a clear message otherwise. Just re-run once Kimai is up.
+2. `20261216000002_create_v_timesheet_export` - `CREATE OR REPLACE VIEW v_timesheet_export` (timesheet plus staff columns), from `src/db/sql/v_timesheet_export.sql`. In Docker the dashboard runs it on every start. **Needs Kimai to have completed its first boot**: it checks that `kimai2_timesheet`, `kimai2_users`, etc. exist and fails with a clear message otherwise. Just re-run once Kimai is up.
 
 `staff` rows come from the Kimai DB seed, not from Knex: in Docker, `kimai-db/init/01-staff.sql` (a gitignored dump of the
-local `staff` table) loads on first init, along with the sanitized Kimai data and the view. See the root `README.md`
+local `staff` table) loads on first init, along with the sanitized Kimai data. See the root `README.md`
 ("Kimai DB seed"). Against an existing Kimai DB both migrations are no-ops for data. The app reads `staff` for divisions
 and departments. `src/db/sql/org_units.sql` holds reference queries for the same data. `src/db/kimai-seeds` is empty.
 

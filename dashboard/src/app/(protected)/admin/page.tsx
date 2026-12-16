@@ -40,8 +40,8 @@ function RoleBadges({ user }: { user: AdminUserItem }) {
   if (user.roles.length === 0) return <span className="text-[13px] text-placeholder">No role</span>;
   const badges = (
     <>
-      <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-medium", ROLE_STYLE[user.roles[0]!])}>{ROLE_LABELS[user.roles[0]!]}</span>
-      {user.roles.length > 1 && <span className="rounded-full bg-subtle px-2 py-0.5 text-[12px] font-medium text-ink-muted">+{user.roles.length - 1}</span>}
+      <span className={cn("rounded-full px-2.5 py-0.5 text-[13px] font-medium", ROLE_STYLE[user.roles[0]!])}>{ROLE_LABELS[user.roles[0]!]}</span>
+      {user.roles.length > 1 && <span className="rounded-full bg-subtle px-2 py-0.5 text-[13px] font-medium text-ink-muted">+{user.roles.length - 1}</span>}
     </>
   );
   return hasRoleDetail(user) ? (
@@ -94,7 +94,7 @@ function AdminContent() {
     <div className="flex flex-col gap-7">
       <header className={cn("flex items-end justify-between gap-3", panelOpen && "max-lg:hidden")}>
         <h1 className={PAGE_TITLE}>Admin</h1>
-        <button type="button" onClick={() => setOpen("new")} className="btn-primary w-auto shrink-0">
+        <button type="button" onClick={() => setOpen("new")} className="btn-primary min-h-11 w-auto shrink-0">
           <Plus className="size-[18px]" strokeWidth={2.5} />
           New user
         </button>
@@ -116,7 +116,7 @@ function AdminContent() {
             onBlur={() => draft.trim() !== search && refilter(() => setSearch(draft.trim()))}
             placeholder="Search by name or email"
             aria-label="Search users"
-            className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-placeholder"
+            className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-[14px] placeholder:text-placeholder"
           />
         </form>
         <Dropdown label="Role:" align="right" selectedId={role} items={ROLE_OPTIONS} onSelect={(v) => refilter(() => setRole(v))} />
@@ -182,7 +182,7 @@ function AdminContent() {
                       </span>
                       <RoleBadges user={u} />
                       <span className="truncate text-[14px]" title={scopeNames(u)}>{scopeNames(u) || <span className="text-placeholder">None</span>}</span>
-                      <span className={cn("w-max rounded-full px-2.5 py-0.5 text-[12px] font-medium", u.status === "active" ? "bg-success-bg text-success-fg" : "bg-danger-bg text-danger-fg")}>{u.status === "active" ? "Active" : "Deactivated"}</span>
+                      <span className={cn("w-max rounded-full px-2.5 py-0.5 text-[13px] font-medium", u.status === "active" ? "bg-success-bg text-success-fg" : "bg-danger-bg text-danger-fg")}>{u.status === "active" ? "Active" : "Deactivated"}</span>
                       <span className="text-[13px] text-ink-muted">{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString("en-GB", { dateStyle: "medium" }) : "Never"}</span>
                       <ChevronRight className="size-4 text-ink-muted" aria-hidden />
                     </button>

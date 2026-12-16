@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "@/components/icons/figma";
+import { SHEET } from "@/components/ui/sheet";
 import { addMonths, monthGrid } from "@/lib/month-grid";
 import {
   formatPeriod,
@@ -87,18 +88,22 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="flex items-center gap-2.5 rounded-full bg-field px-3.5 py-[9px] text-[13px] font-medium leading-[normal] text-ink outline-none transition-colors hover:bg-chip focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-11 items-center gap-2.5 rounded-full bg-field px-3.5 py-[9px] lg:min-h-0 text-[14px] font-medium leading-[normal] text-ink outline-none transition-colors hover:bg-chip focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Calendar />
         {formatPeriod(value)}
         <ChevronDown />
       </button>
 
+      {open && <div aria-hidden className="fixed inset-0 z-[55] bg-black/30 duration-200 animate-in fade-in-0 sm:hidden" />}
       {open && (
         <div
           role="dialog"
           aria-label={`Select a ${mode}`}
-          className="absolute right-0 top-[calc(100%+8px)] z-30 flex w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-3.5 rounded-2xl border border-line bg-surface p-4 shadow-[0_24px_24px_rgba(0,0,0,0.12),0_2px_3px_rgba(0,0,0,0.04)] duration-200 animate-in fade-in-0 zoom-in-95"
+          className={cn(
+            SHEET,
+            "absolute right-0 top-[calc(100%+8px)] z-30 flex w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-3.5 rounded-2xl border border-line bg-surface p-4 shadow-[0_24px_24px_rgba(0,0,0,0.12),0_2px_3px_rgba(0,0,0,0.04)] duration-200 animate-in fade-in-0 zoom-in-95 max-sm:max-h-[85dvh] max-sm:slide-in-from-bottom-8 max-sm:zoom-in-100",
+          )}
         >
           <div className="flex gap-0.5">
             {PERIOD_MODES.map((m) => (
@@ -108,7 +113,7 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                 aria-pressed={m === mode}
                 onClick={() => switchMode(m)}
                 className={cn(
-                  "rounded-full px-3 py-1.5 text-[13px] font-medium leading-[normal] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "rounded-full px-3 py-1.5 text-[14px] font-medium leading-[normal] outline-none max-sm:min-h-11 max-sm:flex-1 focus-visible:ring-2 focus-visible:ring-ring",
                   m === mode ? "bg-field text-ink" : "text-body hover:bg-field/60",
                 )}
               >
@@ -118,13 +123,13 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
           </div>
 
           <div className="flex items-center justify-between">
-            <p className="text-[22px] font-semibold leading-[normal] tracking-[-0.6px] text-ink">{heading}</p>
-            <div className="flex items-center rounded-full border border-line">
+            <p className="min-w-0 truncate text-[22px] font-semibold leading-[normal] tracking-[-0.6px] text-ink max-sm:text-[18px]">{heading}</p>
+            <div className="flex shrink-0 items-center rounded-full border border-line">
               <button
                 type="button"
                 aria-label={mode === "month" ? "Previous year" : "Previous month"}
                 onClick={() => setView(addMonths(view, -step))}
-                className="flex size-[26px] items-center justify-center rounded-full text-ink hover:bg-field"
+                className="flex size-[26px] items-center justify-center rounded-full text-ink hover:bg-field max-sm:size-11"
               >
                 <ChevronLeft />
               </button>
@@ -132,7 +137,7 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                 type="button"
                 aria-label="Back to the selection"
                 onClick={() => setView(pending.from.slice(0, 7))}
-                className="flex size-[26px] items-center justify-center rounded-full hover:bg-field"
+                className="flex size-[26px] items-center justify-center rounded-full hover:bg-field max-sm:h-11 max-sm:w-8"
               >
                 <span className="size-1 rounded-full bg-ink" />
               </button>
@@ -140,7 +145,7 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                 type="button"
                 aria-label={mode === "month" ? "Next year" : "Next month"}
                 onClick={() => setView(addMonths(view, step))}
-                className="flex size-[26px] items-center justify-center rounded-full text-ink hover:bg-field"
+                className="flex size-[26px] items-center justify-center rounded-full text-ink hover:bg-field max-sm:size-11"
               >
                 <ChevronRight />
               </button>
@@ -163,7 +168,7 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                     onClick={() => pick(period)}
                     className={cn(
                       CELL,
-                      "rounded-[10px] border py-3",
+                      "rounded-[10px] border py-3 max-sm:min-h-11",
                       selected ? ACTIVE : "border-line text-ink",
                       ok ? !selected && "hover:bg-field" : "cursor-not-allowed opacity-50",
                     )}
@@ -201,7 +206,7 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                               onClick={() => pick(period)}
                               className={cn(
                                 CELL,
-                                "rounded-[10px] border-t px-1.5 pb-2 pt-[7px] text-center",
+                                "rounded-[10px] border-t px-1.5 pb-2 pt-[7px] text-center max-sm:min-h-11",
                                 selected ? ACTIVE : "border-line",
                                 !selected && (day.slice(0, 7) !== view ? "text-ink-muted" : "text-ink"),
                                 !selected && day === today && "text-brand",
@@ -229,7 +234,7 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                       aria-label={formatPeriod(period)}
                       onClick={() => pick(period)}
                       className={cn(
-                        "-mx-1.5 grid grid-cols-7 gap-1.5 rounded-[10px] px-1.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "-mx-1.5 grid grid-cols-7 max-sm:min-h-11 gap-1.5 rounded-[10px] px-1.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         selected && "bg-[var(--color-pick)]",
                         !selected && (ok ? "hover:bg-field" : "cursor-not-allowed"),
                       )}
@@ -258,14 +263,14 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
           )}
 
           <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-[3px] text-[13px] font-medium leading-[normal]">
+            <div className="flex min-w-0 flex-col gap-[3px] text-[14px] font-medium leading-[normal]">
               <span className="text-body">Selected</span>
               <span className="truncate text-ink">{formatPeriod(pending)}</span>
             </div>
             <button
               type="button"
               onClick={apply}
-              className="shrink-0 rounded-full bg-brand px-[18px] py-[9px] text-[13px] font-medium leading-[normal] text-white outline-none transition-colors hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 rounded-full bg-brand px-[18px] py-[9px] max-sm:min-h-11 text-[14px] font-medium leading-[normal] text-white outline-none transition-colors hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-ring"
             >
               Apply
             </button>

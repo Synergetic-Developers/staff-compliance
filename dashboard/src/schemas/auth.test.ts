@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { expandRoleGrants } from "@/lib/roles";
 import {
   adminCreateUserSchema,
+  adminSetPasswordSchema,
   forceResetPasswordSchema,
   forgotPasswordSchema,
   loginSchema,
@@ -110,6 +111,13 @@ describe("auth schemas", () => {
       mustResetPassword: false,
     });
     expect(multiRoleValid.success).toBe(true);
+  });
+
+  it("accepts an admin-set password of 8 to 128 characters only", () => {
+    expect(adminSetPasswordSchema.safeParse({ password: "12345678" }).success).toBe(true);
+    expect(adminSetPasswordSchema.safeParse({ password: "short" }).success).toBe(false);
+    expect(adminSetPasswordSchema.safeParse({ password: "x".repeat(129) }).success).toBe(false);
+    expect(adminSetPasswordSchema.safeParse({}).success).toBe(false);
   });
 
   it("expands multiple roles and scopes into individual grant rows", () => {

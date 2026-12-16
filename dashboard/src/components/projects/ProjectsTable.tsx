@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SearchX } from "lucide-react";
@@ -8,8 +8,9 @@ import { ChevronRight, SortArrows } from "@/components/icons/figma";
 import { Pager } from "@/components/overview/Pager";
 import { PillSelect } from "@/components/overview/PillSelect";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { GroupHeaderRow, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
+import { GroupHeaderRow, GroupHours, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
 import type { ProjectRow } from "@/lib/projects";
+import { usePersistedState } from "@/hooks/use-persisted-state";
 import { cn } from "@/lib/utils";
 
 type Tab = "all" | "billable" | "non-billable";
@@ -24,7 +25,11 @@ const num = (n: number) => n.toLocaleString("en-US");
 const leadOf = (p: ProjectRow) => p.lead ?? "No lead";
 const isBillable = (p: ProjectRow) => p.billableHours > 0;
 
-const HEAD = "px-0 text-left text-[13px] font-medium text-white";
+/** Pins a scrolling table's first column on phones; cells take their row's background so rows slide under it. */
+export const STICKY_FIRST =
+  "[&_tr>:first-child]:sticky [&_tr>:first-child]:left-0 [&_tr>:first-child]:z-[1] [&_tr>:first-child]:bg-inherit";
+
+const HEAD = "px-0 text-left text-[14px] font-medium text-white";
 
 /** A number in the table with its unit in the muted smaller type, e.g. "1,739 hrs". */
 function Amount({ value, unit }: { value: number; unit: string }) {
@@ -38,15 +43,17 @@ function Amount({ value, unit }: { value: number; unit: string }) {
 
 interface ProjectsTableProps {
   projects: ProjectRow[];
+  /** Off on a division page, where every project's lead would be that division. */
+  showLead?: boolean;
 }
 
-export function ProjectsTable({ projects }: ProjectsTableProps) {
-  const [tab, setTab] = useState<Tab>("all");
-  const [search, setSearch] = useState("");
-  const [groupBy, setGroupBy] = useState<GroupBy>("none");
-  const [dir, setDir] = useState<1 | -1>(-1); // hours logged, biggest first
-  const [pageSize, setPageSize] = useState(8);
-  const [page, setPage] = useState(0);
+export function ProjectsTable({ projects, showLead = true }: ProjectsTableProps) {
+  const [tab, setTab] = usePersistedState<Tab>("projects:tab", "all");
+  const [search, setSearch] = usePersistedState("projects:search", "");
+  const [groupBy, setGroupBy] = usePersistedState<GroupBy>("projects:groupBy", "none");
+  const [dir, setDir] = usePersistedState<1 | -1>("projects:dir", -1); // hours logged, biggest first
+  const [pageSize, setPageSize] = usePersistedState("projects:pageSize", 8);
+  const [page, setPage] = usePersistedState("projects:page", 0);
   const { collapsed, toggle } = useCollapsedGroups();
   // The detail page opens on the same period as this list.
   const period = useSearchParams().toString();
@@ -62,7 +69,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
   const query = search.trim().toLowerCase();
   const rows = projects
     .filter((p) => (tab === "all" ? true : tab === "billable" ? isBillable(p) : !isBillable(p)))
-    .filter((p) => !query || [p.name, p.lead].some((v) => v?.toLowerCase().includes(query)))
+    .filter((p) => !query || [p.name, showLead ? p.lead : null].some((v) => v?.toLowerCase().includes(query)))
     .sort(
       (a, b) =>
         (groupBy === "none" ? 0 : leadOf(a).localeCompare(leadOf(b))) ||
@@ -78,27 +85,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-        <div className="flex items-center gap-1">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={tab === t.id}
-              onClick={() => {
-                setTab(t.id);
-                reset();
-              }}
-              className={cn(
-                "flex h-[30px] items-center gap-1.5 rounded-full px-3.5 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                tab === t.id ? "bg-field text-ink" : "text-body hover:bg-field/60",
-              )}
-            >
-              <span className="font-medium">{t.label}</span>
-              <span className="text-ink-muted">{t.count}</span>
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-3">
+        <div className="w-full md:w-auto md:min-w-[160px] md:max-w-[240px] md:flex-1">
           <input
             type="search"
             aria-label="Search projects"
@@ -108,25 +95,39 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               setSearch(e.target.value);
               reset();
             }}
-            className="h-[30px] w-[240px] max-w-full border-b border-[var(--color-line-input)] bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
+            className="h-11 w-full border-b border-[var(--color-line-input)] bg-transparent text-base text-ink outline-none placeholder:text-ink-muted focus:border-ink md:h-[30px] md:text-[13px]"
           />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:gap-3">
           <PillSelect
-            label="Group by"
-            value={groupBy}
-            options={GROUP_OPTIONS}
+            label="Show"
+            value={tab}
+            options={tabs.map((t) => ({ value: t.id, label: `${t.label} (${t.count})` }))}
+            align="start"
             onChange={(v) => {
-              setGroupBy(v);
+              setTab(v);
               reset();
             }}
           />
+          {showLead && (
+            <PillSelect
+              label="Group by"
+              value={groupBy}
+              options={GROUP_OPTIONS}
+              onChange={(v) => {
+                setGroupBy(v);
+                reset();
+              }}
+            />
+          )}
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className={cn("overflow-x-auto", STICKY_FIRST)}>
         <table className="w-full min-w-[900px] table-fixed border-collapse">
           <thead>
             <tr className="h-11 bg-head">
-              <th scope="col" className={cn(HEAD, "w-[360px] pl-5")}>
+              <th scope="col" className={cn(HEAD, "w-[180px] pl-5 md:w-[360px]")}>
                 Project
               </th>
               <th scope="col" className={cn(HEAD, "w-[190px]")} aria-sort={dir === 1 ? "ascending" : "descending"}>
@@ -136,7 +137,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                     setDir(dir === 1 ? -1 : 1);
                     reset();
                   }}
-                  className="flex items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-11 items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Hours logged
                   <SortArrows className="text-white" active={dir === 1 ? "asc" : "desc"} />
@@ -159,13 +160,15 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={6}>
-                  <EmptyState
-                    icon={SearchX}
-                    title="No projects found"
-                    description="Try a different filter, search or week."
-                    className="py-10"
-                  />
+                <td colSpan={6} className="!static">
+                  <div className="sticky left-0 w-[calc(100vw-2rem)] md:w-auto">
+                    <EmptyState
+                      icon={SearchX}
+                      title="No projects found"
+                      description="Try a different filter, search or week."
+                      className="py-10"
+                    />
+                  </div>
                 </td>
               </tr>
             )}
@@ -184,8 +187,8 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                       onToggle={() => toggle(group)}
                       span={1}
                       cells={[
-                        `${num(members.reduce((sum, m) => sum + m.hours, 0))} hrs`,
-                        `${num(members.reduce((sum, m) => sum + m.billableHours, 0))} hrs`,
+                        <GroupHours value={members.reduce((sum, m) => sum + m.hours, 0)} />,
+                        <GroupHours value={members.reduce((sum, m) => sum + m.billableHours, 0)} />,
                         null, // people: a person on two projects would count twice
                         `${members.reduce((sum, m) => sum + m.share, 0)}%`,
                         null,
@@ -193,12 +196,12 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                     />
                   )}
                   {open && (
-                  <tr className="h-16 border-t border-line">
+                  <tr className="h-16 border-t border-line bg-canvas">
                     <td className="overflow-hidden pl-5">
                       <Link href={href(p)} className="block outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                         <p className="truncate text-sm font-medium text-ink">{p.name}</p>
                       </Link>
-                      <p className="truncate text-[13px] font-light text-ink-muted">Lead: {leadOf(p)}</p>
+                      {showLead && <p className="truncate text-[13px] font-light text-ink-muted">Lead: {leadOf(p)}</p>}
                     </td>
                     <td className="whitespace-nowrap">
                       <Amount value={p.hours} unit="hrs" />

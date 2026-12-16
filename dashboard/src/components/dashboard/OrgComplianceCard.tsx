@@ -8,7 +8,7 @@ const num = (n: number) => n.toLocaleString("en-US");
 
 function Stat({ value, children }: { value: string; children: string }) {
   return (
-    <p className="flex gap-1 text-[12px] leading-[normal] text-white/85">
+    <p className="flex gap-1 text-[13px] leading-[normal] text-white/85">
       <span className="font-medium">{value}</span>
       <span>{children}</span>
     </p>
@@ -44,7 +44,7 @@ export function OrgComplianceCard({ data: d }: OrgComplianceCardProps) {
           </p>
           {delta !== null && (
             <p
-              className={`flex items-center gap-1.5 text-[13px] font-medium leading-[normal] ${delta < 0 ? "text-[#f5b5b3]" : "text-[#b7e4c8]"}`}
+              className={`flex items-center gap-1.5 text-[14px] font-medium leading-[normal] ${delta < 0 ? "text-[#f5b5b3]" : "text-[#b7e4c8]"}`}
             >
               {delta !== 0 && <DeltaArrow className={delta < 0 ? "rotate-180" : undefined} />}
               {delta === 0

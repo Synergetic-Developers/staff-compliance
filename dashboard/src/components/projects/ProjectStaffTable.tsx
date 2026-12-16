@@ -1,15 +1,18 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SearchX } from "lucide-react";
 import { SortArrows } from "@/components/icons/figma";
 import { Pager } from "@/components/overview/Pager";
 import { PillSelect } from "@/components/overview/PillSelect";
+import { DownloadButton } from "@/components/shared/DownloadButton";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { GroupHeaderRow, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
+import { STICKY_FIRST } from "@/components/projects/ProjectsTable";
+import { GroupHeaderRow, GroupHours, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
 import type { ProjectPerson } from "@/lib/project-detail";
+import { usePersistedState } from "@/hooks/use-persisted-state";
 import { cn } from "@/lib/utils";
 
 type Tab = "all" | "billable" | "non-billable";
@@ -24,7 +27,7 @@ const num = (n: number) => n.toLocaleString("en-US");
 const departmentOf = (p: ProjectPerson) => p.departmentName ?? "No department";
 const isBillable = (p: ProjectPerson) => p.billableHours > 0;
 
-const HEAD = "px-0 text-left text-[13px] font-medium text-white";
+const HEAD = "px-0 text-left text-[14px] font-medium text-white";
 
 /** A number in the table with its unit in the muted smaller type, e.g. "45 hrs". */
 function Amount({ value, unit }: { value: number; unit: string }) {
@@ -41,12 +44,12 @@ interface ProjectStaffTableProps {
 }
 
 export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
-  const [tab, setTab] = useState<Tab>("all");
-  const [search, setSearch] = useState("");
-  const [groupBy, setGroupBy] = useState<GroupBy>("none");
-  const [dir, setDir] = useState<1 | -1>(-1); // hours logged, biggest first
-  const [pageSize, setPageSize] = useState(8);
-  const [page, setPage] = useState(0);
+  const [tab, setTab] = usePersistedState<Tab>("people:tab", "all");
+  const [search, setSearch] = usePersistedState("people:search", "");
+  const [groupBy, setGroupBy] = usePersistedState<GroupBy>("people:groupBy", "none");
+  const [dir, setDir] = usePersistedState<1 | -1>("people:dir", -1); // hours logged, biggest first
+  const [pageSize, setPageSize] = usePersistedState("people:pageSize", 8);
+  const [page, setPage] = usePersistedState("people:page", 0);
   const { collapsed, toggle } = useCollapsedGroups();
   const periodQuery = useSearchParams().toString(); // keeps the selected period on the staff page
 
@@ -82,27 +85,7 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-        <div className="flex items-center gap-1">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={tab === t.id}
-              onClick={() => {
-                setTab(t.id);
-                reset();
-              }}
-              className={cn(
-                "flex h-[30px] items-center gap-1.5 rounded-full px-3.5 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                tab === t.id ? "bg-field text-ink" : "text-body hover:bg-field/60",
-              )}
-            >
-              <span className="font-medium">{t.label}</span>
-              <span className="text-ink-muted">{t.count}</span>
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-3">
+        <div className="w-full md:w-auto md:min-w-[160px] md:max-w-[240px] md:flex-1">
           <input
             type="search"
             aria-label="Search people"
@@ -112,7 +95,19 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
               setSearch(e.target.value);
               reset();
             }}
-            className="h-[30px] w-[240px] max-w-full border-b border-[var(--color-line-input)] bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
+            className="h-11 w-full border-b border-[var(--color-line-input)] bg-transparent text-base text-ink outline-none placeholder:text-ink-muted focus:border-ink md:h-[30px] md:text-[13px]"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:gap-3">
+          <PillSelect
+            label="Show"
+            value={tab}
+            options={tabs.map((t) => ({ value: t.id, label: `${t.label} (${t.count})` }))}
+            align="start"
+            onChange={(v) => {
+              setTab(v);
+              reset();
+            }}
           />
           <PillSelect
             label="Group by"
@@ -123,14 +118,22 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
               reset();
             }}
           />
+          <DownloadButton
+            filename="project-staff"
+            count={rows.length}
+            build={() => ({
+              header: ["Name", "Title", "Department", "Hours logged", "Billable hours", "Share of project %"],
+              rows: rows.map((p) => [p.name, p.title, p.departmentName, p.hours, p.billableHours, p.share]),
+            })}
+          />
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className={cn("overflow-x-auto", STICKY_FIRST)}>
         <table className="w-full min-w-[900px] table-fixed border-collapse">
           <thead>
             <tr className="h-11 bg-head">
-              <th scope="col" className={cn(HEAD, "w-[300px] pl-5")}>
+              <th scope="col" className={cn(HEAD, "w-[180px] pl-5 md:w-[300px]")}>
                 Name
               </th>
               <th scope="col" className={cn(HEAD, "w-[220px]")}>
@@ -143,7 +146,7 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
                     setDir(dir === 1 ? -1 : 1);
                     reset();
                   }}
-                  className="flex items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-11 items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Hours logged
                   <SortArrows className="text-white" active={dir === 1 ? "asc" : "desc"} />
@@ -163,13 +166,15 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={6}>
-                  <EmptyState
-                    icon={SearchX}
-                    title="No people found"
-                    description="Try a different filter, search or week."
-                    className="py-10"
-                  />
+                <td colSpan={6} className="!static">
+                  <div className="sticky left-0 w-[calc(100vw-2rem)] md:w-auto">
+                    <EmptyState
+                      icon={SearchX}
+                      title="No people found"
+                      description="Try a different filter, search or week."
+                      className="py-10"
+                    />
+                  </div>
                 </td>
               </tr>
             )}
@@ -188,15 +193,15 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
                       onToggle={() => toggle(group)}
                       span={2}
                       cells={[
-                        `${num(members.reduce((sum, m) => sum + m.hours, 0))} hrs`,
-                        `${num(members.reduce((sum, m) => sum + m.billableHours, 0))} hrs`,
+                        <GroupHours value={members.reduce((sum, m) => sum + m.hours, 0)} />,
+                        <GroupHours value={members.reduce((sum, m) => sum + m.billableHours, 0)} />,
                         `${Math.round(members.reduce((sum, m) => sum + m.share, 0) * 10) / 10}%`,
                         null,
                       ]}
                     />
                   )}
                   {open && (
-                  <tr className="h-14 border-t border-line">
+                  <tr className="h-14 border-t border-line bg-canvas">
                     <td className="overflow-hidden pl-5">
                       <Link
                         href={`/overview/staff/${p.id}${periodQuery ? `?${periodQuery}` : ""}`}

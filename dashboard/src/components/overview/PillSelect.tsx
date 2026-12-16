@@ -28,7 +28,7 @@ export function PillSelect<T extends string>({
   const current = options.find((o) => o.value === value)?.label ?? value;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex h-[30px] items-center gap-1.5 rounded-full pl-1 text-[13px] leading-[normal] outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <DropdownMenuTrigger className="flex h-11 items-center gap-1.5 rounded-full px-1 text-[14px] md:h-[30px] md:pr-0 leading-[normal] outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <span className="text-ink-muted">{label}</span>
         <span className="font-medium text-ink">{current}</span>
         <ChevronsUpDown className="text-ink" />

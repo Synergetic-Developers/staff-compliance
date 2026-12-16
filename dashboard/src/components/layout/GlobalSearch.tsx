@@ -98,7 +98,7 @@ export function GlobalSearch({ mobile = false, onNavigate }: { mobile?: boolean;
             mobile ? "mt-3 w-full" : "absolute right-0 top-[calc(100%+8px)] z-50 w-[400px] shadow-[0_8px_30px_rgba(17,17,17,0.1)]",
           )}
         >
-          <div className="max-h-[52vh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="max-h-[52dvh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {query.length === 0 && <p className="px-4 py-5 text-[13px] text-ink-muted">Type to search staff, departments, divisions and projects.</p>}
             {tooShort && <p className="px-4 py-5 text-[13px] text-ink-muted">Keep typing: at least {MIN_QUERY} characters.</p>}
             {isError && <p className="px-4 py-5 text-[13px] text-ink-muted">Search failed. Try again.</p>}
@@ -124,7 +124,7 @@ export function GlobalSearch({ mobile = false, onNavigate }: { mobile?: boolean;
                         <g.icon className="size-4 shrink-0 text-brand" aria-hidden />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[14px] font-medium leading-[1.4]">{hit.title}</span>
-                          <span className="block truncate text-[12px] leading-normal text-ink-muted">{hit.subtitle}</span>
+                          <span className="block truncate text-[13px] leading-normal text-ink-muted">{hit.subtitle}</span>
                         </span>
                       </button>
                     );

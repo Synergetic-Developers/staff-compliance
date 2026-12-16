@@ -20,7 +20,7 @@ export function ComplianceSummary({ label, value, previous, mode }: ComplianceSu
         </p>
         {delta !== null && (
           <p
-            className={`flex items-center gap-1.5 text-[13px] font-medium leading-[normal] ${delta < 0 ? "text-low" : "text-delta"}`}
+            className={`flex items-center gap-1.5 text-[14px] font-medium leading-[normal] ${delta < 0 ? "text-low" : "text-delta"}`}
           >
             {delta !== 0 && <DeltaArrow className={delta < 0 ? "rotate-180" : undefined} />}
             {delta === 0

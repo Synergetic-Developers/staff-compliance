@@ -58,7 +58,7 @@ export function FilterHeader({ label, plural, options, value, onChange, sort, cl
   return (
     <th
       scope="col"
-      className={className ?? "px-0 text-left text-[13px] font-medium text-white"}
+      className={className ?? "px-0 text-left text-[14px] font-medium text-white"}
       aria-sort={sort?.dir ? (sort.dir === 1 ? "ascending" : "descending") : undefined}
     >
       <DropdownMenu
@@ -68,7 +68,7 @@ export function FilterHeader({ label, plural, options, value, onChange, sort, cl
           if (!next) setTerm("");
         }}
       >
-        <DropdownMenuTrigger className="flex items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <DropdownMenuTrigger className="flex items-center gap-1.5 outline-none max-lg:min-h-11 focus-visible:ring-2 focus-visible:ring-ring">
           {label}
           {sort?.icon ?? <ChevronsUpDownSm className="text-white" />}
           {value !== "all" && <span role="img" aria-label="Filtered" className="size-1.5 rounded-full bg-white" />}
@@ -85,7 +85,7 @@ export function FilterHeader({ label, plural, options, value, onChange, sort, cl
           <DropdownMenuLabel>Filter by {label.toLowerCase()}</DropdownMenuLabel>
           {searchable && (
             // Filled field with a search icon, as in the Risk register's dropdowns.
-            <label className="mb-1 flex items-center gap-2 rounded-xl bg-field px-3 py-1.5">
+            <label className="mb-1 flex items-center gap-2 rounded-xl bg-field px-3 py-1.5 max-lg:min-h-11">
               <Search className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
               <input
                 ref={input}
@@ -98,7 +98,7 @@ export function FilterHeader({ label, plural, options, value, onChange, sort, cl
               />
             </label>
           )}
-          <div ref={list} className="max-h-[40vh] overflow-y-auto">
+          <div ref={list} className="max-h-[40dvh] overflow-y-auto">
             <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
               {!term.trim() && (
                 <DropdownMenuRadioItem

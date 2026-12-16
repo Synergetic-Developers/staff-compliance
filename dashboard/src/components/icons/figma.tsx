@@ -109,6 +109,17 @@ export const UsersSmall = ({ className }: IconProps) => (
   </Glyph>
 );
 
+/** Outline folder drawn like UsersSmall, for section titles beside it. */
+export const FolderOutline = ({ className }: IconProps) => (
+  <Glyph box={14} w={12.8333} h={10.5} className={className}>
+    <path
+      d="M1.16667 0.583333H4.375L5.54167 1.75H11.6667C11.9883 1.75 12.25 2.01167 12.25 2.33333V9.33333C12.25 9.655 11.9883 9.91667 11.6667 9.91667H1.16667C0.845 9.91667 0.583333 9.655 0.583333 9.33333V1.16667C0.583333 0.845 0.845 0.583333 1.16667 0.583333Z"
+      strokeWidth="1.16667"
+      {...STROKE}
+    />
+  </Glyph>
+);
+
 export const BarChart = ({ className }: IconProps) => (
   <Glyph box={14} w={14} h={14} className={className}>
     <g fill="currentColor">

@@ -119,7 +119,7 @@ export function HoverPopover({ label, panel, children, className, standalone = f
             toggle();
           }
         }}
-        className={cn(standalone && "cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand/40", className)}
+        className={cn(standalone && "relative cursor-pointer rounded-full outline-none before:absolute before:-inset-3.5 before:content-[''] focus-visible:ring-2 focus-visible:ring-brand/40 lg:before:hidden", className)}
       >
         {children}
       </span>
