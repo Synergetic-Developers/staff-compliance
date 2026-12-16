@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronRight, ChevronsUpDown, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Check, ChevronRight, ChevronsUpDown, Search } from "lucide-react";
 import { SHEET } from "@/components/ui/sheet";
 import { useOutsideClick } from "@/hooks/use-outside-click";
 import { cn } from "@/lib/utils";
@@ -115,11 +116,24 @@ function CrumbSwitcher({ items, selectedId, onSelect }: CrumbSwitch) {
 /** Same crumb trail as the Risk register: brand-coloured links, a small chevron between, the current page muted. */
 export function Breadcrumb({ items, tone = "brand" }: BreadcrumbProps) {
   const plain = tone === "plain";
+  const router = useRouter();
+  const parent = items.findLast((crumb) => crumb.href)?.href;
+  // shortcut: history.length also counts other sites, so a tab opened straight on a page may still try to go "back" out of the app; upgrade to the Navigation API's canGoBack once Safari ships it
+  const back = () => (window.history.length > 1 ? router.back() : parent && router.push(parent));
   return (
     <nav
       aria-label="Breadcrumb"
       className={cn("flex flex-wrap items-center pb-3 leading-normal", plain ? "gap-2 text-[13px]" : "gap-1.5 text-[14px]")}
     >
+      <button
+        type="button"
+        onClick={back}
+        aria-label="Back to the previous page"
+        title="Back"
+        className="mr-1 flex size-6 cursor-pointer items-center justify-center rounded-full text-ink-muted hover:bg-field hover:text-ink"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+      </button>
       {items.map((crumb, i) => (
         <span key={crumb.label} className="contents">
           {i > 0 && <ChevronRight className="size-3 text-ink-muted" aria-hidden />}
