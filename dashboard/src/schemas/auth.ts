@@ -132,6 +132,15 @@ export type AdminUpdateUserRoleInput = z.infer<
   typeof adminUpdateUserRoleSchema
 >;
 
+export const adminSetPasswordSchema = z.object({
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(128, "Password must be at most 128 characters"),
+  /** Required only when an admin changes their own password. */
+  currentPassword: z.string().optional(),
+});
+
 export const forcePasswordResetToggleSchema = z.object({
   value: z.boolean(),
 });
