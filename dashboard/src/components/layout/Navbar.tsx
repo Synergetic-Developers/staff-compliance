@@ -73,7 +73,6 @@ export function Navbar() {
               <Link href="/overview" className={cn(ROW, pathname === "/overview" && "bg-subtle")}>
                 <span className="min-w-0 flex-1 text-[14px] font-medium leading-[1.4]">All staff</span>
               </Link>
-              <div className="mx-3 my-1.5 h-px bg-line" />
               {kinds.map(({ label, base, units }) => (
                 // Secondary menu: hovering (or focusing) a kind opens its list to the right.
                 <div key={label} className="group/sub relative">
