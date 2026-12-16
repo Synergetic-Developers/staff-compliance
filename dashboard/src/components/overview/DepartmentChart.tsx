@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import * as Tooltip from "@radix-ui/react-tooltip";
 import { SectionTitle } from "@/components/overview/SectionTitle";
 import { BarChart } from "@/components/icons/figma";
+import { HoverPopover } from "@/components/ui/hover-popover";
 import { complianceBand, COMPLIANT_PERCENT, type DepartmentSummary } from "@/lib/overview";
 
 export const BAR_COLOUR = {
@@ -28,20 +28,13 @@ const TRACK_RESERVE = BAR_LEFT + 1; // bar area ends 1px before the right edge (
 
 export function Legend() {
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger
-        aria-label="How bars are coloured"
-        className="flex h-4 w-4 items-center justify-center rounded-[8px] border-[1.25px] border-body text-[11px] font-medium leading-none text-body outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        ?
-      </Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content
-          side="bottom"
-          align="start"
-          sideOffset={8}
-          className="z-50 flex w-[248px] flex-col gap-2.5 rounded-xl border border-line bg-popover px-3.5 pb-3.5 pt-3 shadow-[0_12px_32px_rgba(0,0,0,0.1)]"
-        >
+    // HoverPopover opens on hover or keyboard focus, and on a tap; the ::before stretches the 16px mark to a 44px touch target.
+    <HoverPopover
+      standalone
+      label="How bars are coloured"
+      className="relative flex before:absolute before:-inset-3.5 before:content-['']"
+      panel={
+        <div className="flex flex-col gap-2.5 px-2 pb-2 pt-1.5">
           <p className="text-[13px] font-medium leading-[normal] text-ink">How bars are coloured</p>
           {LEGEND.map(({ band, range, name }) => (
             <div key={band} className="flex items-center gap-2.5 text-[13px] leading-[normal]">
@@ -50,9 +43,16 @@ export function Legend() {
               <span className="whitespace-nowrap text-body">{name}</span>
             </div>
           ))}
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+        </div>
+      }
+    >
+      <span
+        aria-hidden
+        className="flex h-4 w-4 items-center justify-center rounded-[8px] border-[1.25px] border-body text-[11px] font-medium leading-none text-body"
+      >
+        ?
+      </span>
+    </HoverPopover>
   );
 }
 

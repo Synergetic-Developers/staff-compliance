@@ -27,7 +27,7 @@ export function PeriodHeader({ title, icon, crumbs, crumbTone, info, period, bou
     <header className="flex flex-col gap-2">
       {crumbs && <Breadcrumb items={crumbs} tone={crumbTone} />}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className={`flex items-center gap-3 ${PAGE_TITLE}`}>
+        <h1 className={`flex min-w-0 items-center gap-3 ${PAGE_TITLE}`}>
           {icon && <span className="flex size-8 shrink-0 items-center justify-center text-brand">{icon}</span>}
           {title}
           {info && (

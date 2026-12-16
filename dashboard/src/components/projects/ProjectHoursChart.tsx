@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import type { HoursBucket } from "@/lib/project-detail";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +41,7 @@ export function ProjectHoursChart({ title, icon: Icon, buckets, emphasis, size }
   const max = niceMax(Math.max(0, ...totals));
   const peak = totals.indexOf(Math.max(...totals));
   const bold = emphasis === "last" ? buckets.length - 1 : totals[peak] > 0 ? peak : -1;
+  const [tapped, setTapped] = useState<number | null>(null); // a tapped column shows its value and label
   const few = buckets.length <= 7; // few bars: label every one, otherwise only the bold one
 
   const summary = `${title}. ${buckets
@@ -46,7 +49,7 @@ export function ProjectHoursChart({ title, icon: Icon, buckets, emphasis, size }
     .join(", ")}.`;
 
   return (
-    <section className="h-[240px] overflow-hidden rounded-xl border border-line bg-canvas px-[19px] py-[15px]">
+    <section className="min-h-[240px] overflow-hidden rounded-xl border border-line bg-canvas px-[19px] py-[15px]">
       <h2 className="flex items-center gap-2.5 text-sm font-semibold leading-[normal] text-ink">
         <span className="flex size-6 items-center justify-center rounded-md bg-chip">
           <Icon />
@@ -63,7 +66,7 @@ export function ProjectHoursChart({ title, icon: Icon, buckets, emphasis, size }
         ))}
       </div>
 
-      <div role="img" aria-label={summary} className={cn("relative mt-5 h-[112px]", SIZES[size].plot)}>
+      <div role="img" aria-label={summary} className={cn("relative mb-3 mt-5 h-[112px]", SIZES[size].plot)}>
         {[max, max / 2, 0].map((tick) => (
           <div key={tick} className="absolute inset-x-0 border-t border-line" style={{ top: `${100 - (tick / max) * 100}%` }}>
             <span className="absolute right-full top-0 -translate-y-1/2 pr-2.5 text-[13px] leading-[normal] text-body">
@@ -77,7 +80,11 @@ export function ProjectHoursChart({ title, icon: Icon, buckets, emphasis, size }
             const total = totals[i];
             const isBold = i === bold;
             return (
-              <div key={`${b.label}-${i}`} className="relative h-full min-w-0 flex-1">
+              <div
+                key={`${b.label}-${i}`}
+                onClick={() => setTapped(tapped === i ? null : i)}
+                className="relative h-full min-w-0 flex-1"
+              >
                 {total > 0 && (
                   <>
                     <div
@@ -87,7 +94,7 @@ export function ProjectHoursChart({ title, icon: Icon, buckets, emphasis, size }
                       <div className={cn("rounded-t-[3px]", NON_BILLABLE)} style={{ flex: b.nonBillable }} />
                       <div className="bg-brand" style={{ flex: b.billable }} />
                     </div>
-                    {(few || isBold) && (
+                    {(few || isBold || tapped === i) && (
                       <span
                         className={cn(
                           "absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-xs leading-[normal]",
@@ -100,10 +107,12 @@ export function ProjectHoursChart({ title, icon: Icon, buckets, emphasis, size }
                     )}
                   </>
                 )}
-                {(buckets.length <= 12 || i % 5 === 0) && (
+                {(buckets.length <= 12 || i % 5 === 0 || tapped === i) && (
                   <span
                     className={cn(
                       "absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap text-[13px] leading-[normal]",
+                      // Phones: twelve week labels overlap, so keep every third and the bold one.
+                      buckets.length > 7 && i % 3 !== 0 && !isBold && tapped !== i && "max-sm:hidden",
                       isBold ? "font-medium text-ink" : "text-body",
                     )}
                   >

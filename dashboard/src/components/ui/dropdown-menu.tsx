@@ -13,19 +13,20 @@ const DropdownMenuRadioGroup = Primitive.RadioGroup;
 
 // Figma menu card: white, 1px line, 12px radius, soft drop shadow.
 const panel =
-  "z-50 min-w-[10rem] overflow-hidden rounded-xl border border-line bg-popover p-1.5 text-ink shadow-[0_12px_32px_rgba(0,0,0,0.1)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0";
+  "z-50 min-w-[10rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line bg-popover p-1.5 text-ink shadow-[0_12px_32px_rgba(0,0,0,0.1)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0";
 
 const item =
-  "relative flex cursor-pointer select-none items-center gap-2 rounded-md px-3 py-2 text-[14px] font-medium text-ink outline-none transition-colors focus:bg-field data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+  "relative flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-md px-3 py-2 lg:min-h-0 text-[14px] font-medium text-ink outline-none transition-colors focus:bg-field data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
 
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof Primitive.Content>,
   React.ComponentPropsWithoutRef<typeof Primitive.Content>
->(({ className, sideOffset = 6, ...props }, ref) => (
+>(({ className, sideOffset = 6, collisionPadding = 8, ...props }, ref) => (
   <Primitive.Portal>
     <Primitive.Content
       ref={ref}
       sideOffset={sideOffset}
+      collisionPadding={collisionPadding}
       className={cn(panel, className)}
       {...props}
     />
@@ -64,7 +65,8 @@ const DropdownMenuSubContent = React.forwardRef<
     <Primitive.SubContent
       ref={ref}
       sideOffset={8}
-      className={cn(panel, "max-h-[70vh] overflow-y-auto", className)}
+      collisionPadding={8}
+      className={cn(panel, "max-h-[70dvh] overflow-y-auto", className)}
       {...props}
     />
   </Primitive.Portal>

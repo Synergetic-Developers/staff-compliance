@@ -25,6 +25,10 @@ const num = (n: number) => n.toLocaleString("en-US");
 const leadOf = (p: ProjectRow) => p.lead ?? "No lead";
 const isBillable = (p: ProjectRow) => p.billableHours > 0;
 
+/** Pins a scrolling table's first column on phones; cells take their row's background so rows slide under it. */
+export const STICKY_FIRST =
+  "[&_tr>:first-child]:sticky [&_tr>:first-child]:left-0 [&_tr>:first-child]:z-[1] [&_tr>:first-child]:bg-inherit";
+
 const HEAD = "px-0 text-left text-[14px] font-medium text-white";
 
 /** A number in the table with its unit in the muted smaller type, e.g. "1,739 hrs". */
@@ -81,7 +85,7 @@ export function ProjectsTable({ projects, showLead = true }: ProjectsTableProps)
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-        <div className="min-w-[160px] max-w-[240px] flex-1">
+        <div className="w-full md:w-auto md:min-w-[160px] md:max-w-[240px] md:flex-1">
           <input
             type="search"
             aria-label="Search projects"
@@ -91,10 +95,10 @@ export function ProjectsTable({ projects, showLead = true }: ProjectsTableProps)
               setSearch(e.target.value);
               reset();
             }}
-            className="h-[30px] w-full border-b border-[var(--color-line-input)] bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
+            className="h-11 w-full border-b border-[var(--color-line-input)] bg-transparent text-base text-ink outline-none placeholder:text-ink-muted focus:border-ink md:h-[30px] md:text-[13px]"
           />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:gap-3">
           <PillSelect
             label="Show"
             value={tab}
@@ -119,11 +123,11 @@ export function ProjectsTable({ projects, showLead = true }: ProjectsTableProps)
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className={cn("overflow-x-auto", STICKY_FIRST)}>
         <table className="w-full min-w-[900px] table-fixed border-collapse">
           <thead>
             <tr className="h-11 bg-head">
-              <th scope="col" className={cn(HEAD, "w-[360px] pl-5")}>
+              <th scope="col" className={cn(HEAD, "w-[180px] pl-5 md:w-[360px]")}>
                 Project
               </th>
               <th scope="col" className={cn(HEAD, "w-[190px]")} aria-sort={dir === 1 ? "ascending" : "descending"}>
@@ -133,7 +137,7 @@ export function ProjectsTable({ projects, showLead = true }: ProjectsTableProps)
                     setDir(dir === 1 ? -1 : 1);
                     reset();
                   }}
-                  className="flex items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-11 items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Hours logged
                   <SortArrows className="text-white" active={dir === 1 ? "asc" : "desc"} />
@@ -156,13 +160,15 @@ export function ProjectsTable({ projects, showLead = true }: ProjectsTableProps)
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={6}>
-                  <EmptyState
-                    icon={SearchX}
-                    title="No projects found"
-                    description="Try a different filter, search or week."
-                    className="py-10"
-                  />
+                <td colSpan={6} className="!static">
+                  <div className="sticky left-0 w-[calc(100vw-2rem)] md:w-auto">
+                    <EmptyState
+                      icon={SearchX}
+                      title="No projects found"
+                      description="Try a different filter, search or week."
+                      className="py-10"
+                    />
+                  </div>
                 </td>
               </tr>
             )}
@@ -190,7 +196,7 @@ export function ProjectsTable({ projects, showLead = true }: ProjectsTableProps)
                     />
                   )}
                   {open && (
-                  <tr className="h-16 border-t border-line">
+                  <tr className="h-16 border-t border-line bg-canvas">
                     <td className="overflow-hidden pl-5">
                       <Link href={href(p)} className="block outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                         <p className="truncate text-sm font-medium text-ink">{p.name}</p>

@@ -115,7 +115,7 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
 
       <div className={`transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}>
         {data.scope.kind === "division" && (
-          <div className="grid gap-12 lg:grid-cols-[360px_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-[360px_minmax(0,1fr)]">
             <div className="space-y-[38px]">
               <ComplianceSummary
                 label="Division compliance"
@@ -138,7 +138,7 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
 
         {data.scope.kind === "department" && (
           <div className="space-y-5">
-            <div className="grid w-fit gap-x-16 gap-y-4 sm:grid-cols-2">
+            <div className="grid w-full grid-cols-1 gap-x-16 gap-y-4 sm:w-fit sm:grid-cols-2">
               <ComplianceSummary
                 label="Department compliance"
                 value={data.compliance}

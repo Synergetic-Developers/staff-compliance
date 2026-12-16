@@ -51,11 +51,11 @@ function LoginForm() {
           error={formState.errors.password?.message}
           {...register("password")}
         />
-        <button type="submit" className="btn-primary" disabled={login.isPending}>
+        <button type="submit" className="btn-primary min-h-11" disabled={login.isPending}>
           {login.isPending ? <Spinner /> : "Log in"}
         </button>
       </form>
-      <Link href="/forgot-password" className="text-center text-[14px] font-medium text-brand hover:underline">
+      <Link href="/forgot-password" className="flex min-h-11 items-center justify-center text-center text-[14px] font-medium text-brand hover:underline">
         Forgot password?
       </Link>
     </AuthShell>

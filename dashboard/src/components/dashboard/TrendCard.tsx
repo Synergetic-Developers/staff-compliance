@@ -1,5 +1,8 @@
+"use client";
+
 import { TrendingUp } from "@/components/icons/figma";
 import { SectionTitle } from "@/components/overview/SectionTitle";
+import { useActivePoint } from "@/components/overview/use-active-point";
 import type { TrendPoint } from "@/lib/dashboard";
 import type { PeriodMode } from "@/lib/period";
 import { cn } from "@/lib/utils";
@@ -18,6 +21,7 @@ interface TrendCardProps {
 }
 
 export function TrendCard({ trend, mode, labels = { thisYear: "This year", lastYear: "Last year" } }: TrendCardProps) {
+  const { active, ref, pin } = useActivePoint();
   const values = trend.flatMap((p) => [p.thisYear, p.lastYear]).filter((v): v is number => v !== null);
   // The Figma axis runs 50–100%; drop the floor only when a point falls below it.
   const floor = Math.floor(Math.min(50, ...values) / STEP) * STEP;
@@ -68,7 +72,7 @@ export function TrendCard({ trend, mode, labels = { thisYear: "This year", lastY
         </div>
       </div>
 
-      <div role="img" aria-label={summary} className="relative mb-8 ml-10 mr-0.5 mt-5 min-h-[112px] flex-1">
+      <div ref={ref} role="img" aria-label={summary} className="relative mb-8 ml-10 mr-0.5 mt-5 min-h-[160px] flex-1 lg:min-h-[112px]">
         {ticks.map((t) => (
           <div key={t} className="absolute inset-x-0 border-t border-line" style={{ top: `${y(t)}%` }}>
             <span className="absolute right-full top-0 -translate-y-1/2 pr-3 text-[13px] leading-[normal] text-body">
@@ -96,17 +100,19 @@ export function TrendCard({ trend, mode, labels = { thisYear: "This year", lastY
           ),
         )}
 
-        {/* Hover column per point: a tooltip with both values. Edge points anchor to their side so it stays inside the card. */}
+        {/* Hover (or tap) column per point: a tooltip with both values. Edge points anchor to their side so it stays inside the card. */}
         {trend.map((p, i) => (
           <div
             key={p.from}
             aria-hidden
-            className="group absolute inset-y-0 w-10 -translate-x-1/2"
+            className="group absolute inset-y-0 w-10 -translate-x-1/2 max-sm:w-6"
             style={{ left: `${x(i)}%` }}
+            onPointerUp={pin(i)}
           >
             <div
               className={cn(
-                "pointer-events-none absolute top-0 z-10 hidden min-w-[120px] rounded-lg border border-line bg-canvas px-2.5 py-2 text-[13px] leading-[normal] shadow-sm group-hover:block",
+                "pointer-events-none absolute top-0 z-10 min-w-[120px] rounded-lg border border-line bg-canvas px-2.5 py-2 text-[13px] leading-[normal] shadow-sm",
+                active === i ? "block" : "hidden group-hover:block",
                 i === 0 ? "left-0" : i === trend.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
               )}
             >
@@ -129,7 +135,9 @@ export function TrendCard({ trend, mode, labels = { thisYear: "This year", lastY
             className={cn(
               "absolute top-full mt-2.5 w-10 -translate-x-1/2 text-center text-[13px] leading-[normal]",
               i === trend.length - 1 ? "font-medium text-ink" : "text-body",
-              i % 2 === 0 && "max-sm:hidden", // narrow screens: every other point, the latest always
+              // Narrow screens thin the labels counting back from the latest, which always stays: every other, then every fourth.
+              (trend.length - 1 - i) % 2 === 1 && "max-sm:hidden",
+              (trend.length - 1 - i) % 4 === 2 && "max-[340px]:hidden",
             )}
             style={{ left: `${x(i)}%` }}
           >

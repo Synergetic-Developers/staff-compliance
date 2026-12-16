@@ -47,7 +47,7 @@ export function GroupHeaderRow({ name, count, open, onToggle, span, cells }: Gro
           type="button"
           aria-expanded={open}
           onClick={onToggle}
-          className="flex items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-11 items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronDown className={cn("text-ink transition-transform", !open && "-rotate-90")} />
           <span className="text-sm font-medium text-ink">{name}</span>

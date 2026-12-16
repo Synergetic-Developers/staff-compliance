@@ -10,6 +10,7 @@ import { SectionTitle } from "@/components/overview/SectionTitle";
 import { DownloadButton } from "@/components/shared/DownloadButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FilterHeader } from "@/components/shared/FilterHeader";
+import { STICKY_FIRST } from "@/components/projects/ProjectsTable";
 import { GroupHeaderRow, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import { cn } from "@/lib/utils";
@@ -60,7 +61,7 @@ export function GroupTable({ data }: { data: WorkloadResponse }) {
   const withLead = key === "division";
 
   const row = (g: WorkloadGroup, total = false) => (
-    <tr key={g.name} className={cn("border-t border-line", total ? "h-12 bg-field" : "h-[52px]")}>
+    <tr key={g.name} className={cn("border-t border-line", total ? "h-12 bg-field" : "h-[52px] bg-canvas")}>
       <td className="truncate pl-5 pr-2 text-sm font-medium text-ink">{g.name}</td>
       {withLead && <td className="truncate pr-2 text-sm text-body">{g.lead ?? ""}</td>}
       <td className="text-sm font-medium text-ink">{num(g.staff)}</td>
@@ -88,12 +89,12 @@ export function GroupTable({ data }: { data: WorkloadResponse }) {
         />
       </div>
 
-      <div className="overflow-x-auto">
+      <div className={cn("overflow-x-auto", STICKY_FIRST)}>
         <table className="w-full min-w-[860px] table-fixed border-collapse">
           <thead>
             <tr className="h-11 bg-head">
               {/* Shares of the full width, so the columns spread evenly instead of the last one taking the slack. */}
-              <th scope="col" className={cn(HEAD, "pl-5", withLead ? "w-[26%]" : "w-[32%]")}>
+              <th scope="col" className={cn(HEAD, "pl-5 max-md:w-[160px]", withLead ? "w-[26%]" : "w-[32%]")}>
                 {GROUP_LABEL[key]}
               </th>
               {withLead && (
@@ -233,11 +234,11 @@ export function WatchTable({ data }: { data: WorkloadResponse }) {
 
       {all.length > 0 && (
         <div>
-          <div className="overflow-x-auto">
+          <div className={cn("overflow-x-auto", STICKY_FIRST)}>
             <table className="w-full min-w-[1000px] table-fixed border-collapse">
               <thead>
                 <tr className="h-11 bg-head">
-                  <th scope="col" className={cn(HEAD, "w-[22%] pl-5")}>Name</th>
+                  <th scope="col" className={cn(HEAD, "w-[22%] pl-5 max-md:w-[160px]")}>Name</th>
                   {filterHeader("Division", "divisions", divisions, division, setDivision, "w-[20%]")}
                   {filterHeader("Department", "departments", departments, department, setDepartment, "w-[20%]")}
                   <th scope="col" className={cn(HEAD, "w-[10%]")}>This {unit}</th>
@@ -248,13 +249,15 @@ export function WatchTable({ data }: { data: WorkloadResponse }) {
               <tbody>
                 {visible.length === 0 && (
                   <tr>
-                    <td colSpan={6}>
-                      <EmptyState
-                        icon={SearchX}
-                        title="No staff found"
-                        description="Try a different division or department."
-                        className="py-10"
-                      />
+                    <td colSpan={6} className="!static">
+                      <div className="sticky left-0 w-[calc(100vw-2rem)] md:w-auto">
+                        <EmptyState
+                          icon={SearchX}
+                          title="No staff found"
+                          description="Try a different division or department."
+                          className="py-10"
+                        />
+                      </div>
                     </td>
                   </tr>
                 )}
@@ -279,7 +282,7 @@ export function WatchTable({ data }: { data: WorkloadResponse }) {
                         />
                       )}
                       {open && (
-                        <tr className="h-[60px] border-t border-line">
+                        <tr className="h-[60px] border-t border-line bg-canvas">
                           <td className="overflow-hidden pl-5 pr-2">
                             <Link href={href(r)} className="block outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                               <TwoLine top={r.name} bottom={r.title} />

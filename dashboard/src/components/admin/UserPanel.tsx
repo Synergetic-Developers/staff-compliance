@@ -22,10 +22,10 @@ import { cn } from "@/lib/utils";
 const SCOPED: Partial<Record<AppRole, string>> = { division_lead: "Divisions", department_lead: "Departments" };
 
 const PILL =
-  "flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[14px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[14px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:h-8 sm:px-3";
 const LABEL = "text-[11px] font-medium uppercase tracking-[0.66px] text-placeholder";
 const INPUT =
-  "h-10 rounded-lg border border-line-input bg-surface px-3 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "h-11 rounded-lg border border-line-input bg-surface px-3 text-base outline-none sm:h-10 sm:text-[14px] focus-visible:ring-2 focus-visible:ring-ring";
 
 export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" }) {
   const initials = name
@@ -129,7 +129,7 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
 
   return (
     <aside aria-label={user ? "User access" : "New user"} className="flex min-w-0 flex-col self-start">
-      <header className="flex items-center justify-between gap-3 border-b border-line px-1 py-4 lg:px-6">
+      <header className="sticky top-14 z-20 -mx-4 flex items-center justify-between gap-3 border-b border-line bg-canvas px-4 py-3 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:py-4">
         {user ? (
           <div className="flex min-w-0 items-center gap-3">
             <Avatar name={user.name} />
@@ -145,13 +145,13 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted hover:bg-field hover:text-ink"
+          className="-mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted hover:bg-field hover:text-ink lg:mr-0 lg:size-8"
         >
           <X className="size-[18px]" />
         </button>
       </header>
 
-      <div className="flex flex-col gap-6 px-1 py-5 lg:px-6">
+      <div className="flex flex-col gap-6 py-5 lg:px-6">
         {user ? (
           <p className="text-[13px] text-ink-muted">
             Member since {new Date(user.createdAt).toLocaleDateString("en-GB", { dateStyle: "medium" })}. Last sign-in:{" "}
@@ -201,7 +201,7 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
               );
             })}
           </div>
-          <p className="text-[13px] text-ink-muted">Hover a lead role to choose its divisions or departments.</p>
+          <p className="text-[13px] text-ink-muted">Hover or tap a lead role to choose its divisions or departments.</p>
           {dirty && scopeError && <p className="text-[14px] text-danger-fg">{scopeError}</p>}
         </section>
 
@@ -214,13 +214,13 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
                   <button
                     type="button"
                     disabled={busy}
-                    className="btn-primary w-auto !py-1.5 !text-[14px]"
+                    className="btn-primary min-h-11 w-auto !py-1.5 !text-[14px] sm:min-h-0"
                     onClick={() => write(() => removeUserSessions(user.id), "Signed out everywhere", () => setConfirming(false))}
                   >
                     {busy && <LoaderCircle className="size-3.5 animate-spin" />}
                     Sign out
                   </button>
-                  <button type="button" className="btn-secondary w-auto !py-1.5 !text-[14px]" onClick={() => setConfirming(false)}>
+                  <button type="button" className="btn-secondary min-h-11 w-auto !py-1.5 !text-[14px] sm:min-h-0" onClick={() => setConfirming(false)}>
                     Cancel
                   </button>
                 </>
@@ -249,7 +249,7 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
                     Change password
                   </button>
                 ) : (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                     {isSelf && (
                       <input
                         type="password"
@@ -258,7 +258,7 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
                         placeholder="Current password"
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
-                        className="h-8 rounded-full bg-field px-3 text-[14px]"
+                        className="h-11 w-full rounded-full bg-field px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-auto sm:px-3 sm:text-[14px]"
                       />
                     )}
                     <input
@@ -268,12 +268,12 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
                       placeholder="New password (8+ characters)"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="h-8 rounded-full bg-field px-3 text-[14px]"
+                      className="h-11 w-full rounded-full bg-field px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-auto sm:px-3 sm:text-[14px]"
                     />
                     <button
                       type="button"
                       disabled={newPassword.length < 8 || (isSelf && !currentPassword) || busy}
-                      className="btn-primary w-auto !py-1.5 !text-[14px]"
+                      className="btn-primary min-h-11 w-auto !py-1.5 !text-[14px] sm:min-h-0"
                       onClick={() =>
                         write(
                           () => setAdminUserPassword(user.id, newPassword, isSelf ? currentPassword : undefined),
@@ -285,7 +285,7 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
                       {busy && <LoaderCircle className="size-3.5 animate-spin" />}
                       Save
                     </button>
-                    <button type="button" className="btn-secondary w-auto !py-1.5 !text-[14px]" onClick={closePassword}>
+                    <button type="button" className="btn-secondary min-h-11 w-auto !py-1.5 !text-[14px] sm:min-h-0" onClick={closePassword}>
                       Cancel
                     </button>
                   </div>
@@ -304,11 +304,11 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
         )}
       </div>
 
-      <footer className="flex justify-end gap-3 px-1 py-4 lg:px-6">
-        <button type="button" onClick={onClose} className="btn-secondary w-auto">
+      <footer className="sticky bottom-0 z-20 -mx-4 flex justify-end gap-3 border-t border-line bg-canvas px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-t-0 lg:py-4">
+        <button type="button" onClick={onClose} className="btn-secondary min-h-11 w-auto max-sm:flex-1">
           {user ? "Close" : "Cancel"}
         </button>
-        <button type="button" disabled={!dirty || !!scopeError || busy} onClick={save} className="btn-primary w-auto">
+        <button type="button" disabled={!dirty || !!scopeError || busy} onClick={save} className="btn-primary min-h-11 w-auto max-sm:flex-1">
           {busy && <LoaderCircle className="size-4 animate-spin" />}
           {user ? "Save changes" : "Create user"}
         </button>

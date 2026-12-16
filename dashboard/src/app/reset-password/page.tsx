@@ -42,7 +42,7 @@ function ResetPasswordForm() {
         title="This link has expired"
         subtitle="Reset links work once and expire after 15 minutes. Request a new one to continue."
       >
-        <Link href="/forgot-password" className="btn-primary">
+        <Link href="/forgot-password" className="btn-primary min-h-11">
           Request a new link
         </Link>
         <BackToLogin />
@@ -71,7 +71,7 @@ function ResetPasswordForm() {
           error={formState.errors.confirmPassword?.message}
           {...register("confirmPassword")}
         />
-        <button type="submit" className="btn-primary" disabled={reset.isPending}>
+        <button type="submit" className="btn-primary min-h-11" disabled={reset.isPending}>
           {reset.isPending ? <Spinner /> : "Update password"}
         </button>
       </form>

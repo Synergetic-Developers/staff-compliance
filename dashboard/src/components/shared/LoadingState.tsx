@@ -18,7 +18,7 @@ export function LoadingState({
       aria-live="polite"
       className={cn(
         "flex flex-col items-center justify-center gap-3 text-ink-muted",
-        fullPage ? "min-h-screen" : "py-12",
+        fullPage ? "min-h-[100dvh]" : "py-12",
         className,
       )}
     >

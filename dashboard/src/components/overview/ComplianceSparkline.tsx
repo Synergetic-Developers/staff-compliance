@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { TrendingUp } from "@/components/icons/figma";
 import { SectionTitle } from "@/components/overview/SectionTitle";
+import { useActivePoint } from "@/components/overview/use-active-point";
 import type { TrendPoint } from "@/lib/dashboard";
 import type { PeriodMode } from "@/lib/period";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,7 @@ const MIN_SPAN = 10; // pts; a flat series would otherwise stretch noise to full
 /** A minified compliance trend: one smooth line, a soft area under it, the latest point marked. */
 export function ComplianceSparkline({ trend, mode, className, plotClassName = "h-14" }: ComplianceSparklineProps) {
   const id = useId();
+  const { active, ref, pin } = useActivePoint();
   const values = trend.flatMap((p) => (p.thisYear === null ? [] : [p.thisYear]));
   if (values.length === 0) return null;
 
@@ -63,7 +65,7 @@ export function ComplianceSparkline({ trend, mode, className, plotClassName = "h
         </span>
       </div>
 
-      <div role="img" aria-label={summary} className={cn("relative", plotClassName)}>
+      <div ref={ref} role="img" aria-label={summary} className={cn("relative", plotClassName)}>
         <div className="absolute inset-0">
           <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
             <defs>
@@ -84,17 +86,21 @@ export function ComplianceSparkline({ trend, mode, className, plotClassName = "h
             style={{ left: `${x(lastIndex)}%`, top: `${y(latest)}%` }}
           />
 
-          {/* Hover column per point: a guide dot and a tooltip with the figure. Edge points anchor to their side. */}
+          {/* Hover (or tap) column per point: a guide dot and a tooltip with the figure. Edge points anchor to their side. */}
           {trend.map((p, i) =>
             p.thisYear === null ? null : (
-              <div key={p.from} aria-hidden className="group absolute inset-y-0 w-4 -translate-x-1/2" style={{ left: `${x(i)}%` }}>
+              <div key={p.from} aria-hidden className="group absolute inset-y-0 w-4 -translate-x-1/2 max-sm:w-6" style={{ left: `${x(i)}%` }} onPointerUp={pin(i)}>
                 <span
-                  className="absolute left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 scale-50 rounded-full bg-brand opacity-0 ring-2 ring-canvas transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-100 group-hover:opacity-100"
+                  className={cn(
+                    "absolute left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 scale-50 rounded-full bg-brand opacity-0 ring-2 ring-canvas transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-100 group-hover:opacity-100",
+                    active === i && "scale-100 opacity-100",
+                  )}
                   style={{ top: `${y(p.thisYear)}%` }}
                 />
                 <div
                   className={cn(
-                    "pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-[13px] leading-[normal] shadow-[0_8px_24px_rgba(0,0,0,0.08)] group-hover:block",
+                    "pointer-events-none absolute bottom-full z-10 mb-1 whitespace-nowrap rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-[13px] leading-[normal] shadow-[0_8px_24px_rgba(0,0,0,0.08)]",
+                    active === i ? "block" : "hidden group-hover:block",
                     i === 0 ? "left-0" : i === trend.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
                   )}
                 >

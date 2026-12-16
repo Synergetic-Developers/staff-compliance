@@ -64,14 +64,14 @@ function ForceResetPasswordForm() {
           error={formState.errors.confirmPassword?.message}
           {...register("confirmPassword")}
         />
-        <button type="submit" className="btn-primary" disabled={isPending}>
+        <button type="submit" className="btn-primary min-h-11" disabled={isPending}>
           {isPending ? <Spinner /> : "Update password"}
         </button>
       </form>
       <button
         type="button"
         onClick={() => signOut().then(() => router.replace("/login"))}
-        className="cursor-pointer text-center text-[14px] font-medium text-brand hover:underline"
+        className="flex min-h-11 cursor-pointer items-center justify-center text-center text-[14px] font-medium text-brand hover:underline"
       >
         Log out
       </button>

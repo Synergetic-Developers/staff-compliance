@@ -179,7 +179,7 @@ export function StaffTable({ staff, expectedHours, showDivision, showStreak }: S
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-        <div className="min-w-[160px] max-w-[240px] flex-1">
+        <div className="min-w-[160px] max-w-[240px] flex-1 max-md:max-w-none max-md:basis-full">
           <input
             type="search"
             aria-label="Search staff"
@@ -189,10 +189,10 @@ export function StaffTable({ staff, expectedHours, showDivision, showStreak }: S
               setSearch(e.target.value);
               setPage(0);
             }}
-            className="h-[30px] w-full border-b border-[var(--color-line-input)] bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
+            className="h-11 w-full border-b border-[var(--color-line-input)] bg-transparent text-base text-ink md:h-[30px] md:text-[13px] outline-none placeholder:text-ink-muted focus:border-ink"
           />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <PillSelect
             label="Show"
             value={tab}
@@ -241,11 +241,11 @@ export function StaffTable({ staff, expectedHours, showDivision, showStreak }: S
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto slim-scroll">
         <table className="w-full min-w-[720px] table-fixed border-collapse">
           <thead>
             <tr className="h-11 bg-head">
-              <Th sortKey="name" className="w-[280px] pl-5">Name</Th>
+              <Th sortKey="name" className="sticky left-0 z-10 w-[168px] bg-head pl-4 md:w-[280px] md:pl-5">Name</Th>
               {showDivision && filterHeader("division", "Division", "divisions", divisions, division, setDivision)}
               {filterHeader("department", "Department", "departments", departments, department, setDepartment)}
               <Th sortKey="compliance">Compliance</Th>
@@ -290,10 +290,10 @@ export function StaffTable({ staff, expectedHours, showDivision, showStreak }: S
                   )}
                   {open && (
                   <tr className="h-14 border-t border-line">
-                    <td className="overflow-hidden pl-5">
+                    <td className="sticky left-0 z-10 overflow-hidden bg-canvas pl-4 shadow-[1px_0_0_var(--color-line)] md:pl-5 md:shadow-none">
                       <Link
                         href={`/overview/staff/${row.id}${query ? `?${query}` : ""}`}
-                        className="block truncate text-sm font-medium text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        className="block truncate text-sm font-medium text-ink outline-none after:absolute after:inset-0 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {row.name}
                       </Link>

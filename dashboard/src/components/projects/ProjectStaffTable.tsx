@@ -9,6 +9,7 @@ import { Pager } from "@/components/overview/Pager";
 import { PillSelect } from "@/components/overview/PillSelect";
 import { DownloadButton } from "@/components/shared/DownloadButton";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { STICKY_FIRST } from "@/components/projects/ProjectsTable";
 import { GroupHeaderRow, GroupHours, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
 import type { ProjectPerson } from "@/lib/project-detail";
 import { usePersistedState } from "@/hooks/use-persisted-state";
@@ -84,7 +85,7 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-        <div className="min-w-[160px] max-w-[240px] flex-1">
+        <div className="w-full md:w-auto md:min-w-[160px] md:max-w-[240px] md:flex-1">
           <input
             type="search"
             aria-label="Search people"
@@ -94,10 +95,10 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
               setSearch(e.target.value);
               reset();
             }}
-            className="h-[30px] w-full border-b border-[var(--color-line-input)] bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
+            className="h-11 w-full border-b border-[var(--color-line-input)] bg-transparent text-base text-ink outline-none placeholder:text-ink-muted focus:border-ink md:h-[30px] md:text-[13px]"
           />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:gap-3">
           <PillSelect
             label="Show"
             value={tab}
@@ -128,11 +129,11 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className={cn("overflow-x-auto", STICKY_FIRST)}>
         <table className="w-full min-w-[900px] table-fixed border-collapse">
           <thead>
             <tr className="h-11 bg-head">
-              <th scope="col" className={cn(HEAD, "w-[300px] pl-5")}>
+              <th scope="col" className={cn(HEAD, "w-[180px] pl-5 md:w-[300px]")}>
                 Name
               </th>
               <th scope="col" className={cn(HEAD, "w-[220px]")}>
@@ -145,7 +146,7 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
                     setDir(dir === 1 ? -1 : 1);
                     reset();
                   }}
-                  className="flex items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-11 items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Hours logged
                   <SortArrows className="text-white" active={dir === 1 ? "asc" : "desc"} />
@@ -165,13 +166,15 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={6}>
-                  <EmptyState
-                    icon={SearchX}
-                    title="No people found"
-                    description="Try a different filter, search or week."
-                    className="py-10"
-                  />
+                <td colSpan={6} className="!static">
+                  <div className="sticky left-0 w-[calc(100vw-2rem)] md:w-auto">
+                    <EmptyState
+                      icon={SearchX}
+                      title="No people found"
+                      description="Try a different filter, search or week."
+                      className="py-10"
+                    />
+                  </div>
                 </td>
               </tr>
             )}
@@ -198,7 +201,7 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
                     />
                   )}
                   {open && (
-                  <tr className="h-14 border-t border-line">
+                  <tr className="h-14 border-t border-line bg-canvas">
                     <td className="overflow-hidden pl-5">
                       <Link
                         href={`/overview/staff/${p.id}${periodQuery ? `?${periodQuery}` : ""}`}

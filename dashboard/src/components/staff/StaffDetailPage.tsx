@@ -46,7 +46,7 @@ function BillableCard({ data }: { data: StaffDetailResponse }) {
       <SectionTitle icon={PieGlyph} className="font-semibold">
         Billable vs non-billable
       </SectionTitle>
-      <div className="flex flex-1 flex-wrap items-center gap-x-8 gap-y-4 py-4">
+      <div className="flex flex-1 flex-wrap items-center justify-center gap-x-8 gap-y-5 py-4 sm:justify-start">
         <div
           role="img"
           aria-label={`${data.billablePercent}% billable: ${data.billableHours} of ${data.hours} hrs`}
@@ -71,7 +71,7 @@ function BillableCard({ data }: { data: StaffDetailResponse }) {
             <span className="text-xs text-body">billable</span>
           </div>
         </div>
-        <ul className="flex min-w-[160px] flex-1 flex-col gap-3 text-[14px]">
+        <ul className="flex min-w-[min(160px,100%)] flex-1 flex-col gap-3 text-[14px]">
           {legend.map((l) => (
             <li key={l.label} className="flex items-center justify-between gap-4">
               <span className="flex items-center gap-2 font-medium text-ink">
@@ -97,7 +97,7 @@ function ProjectsTable({ projects, data, query }: { projects: StaffProject[]; da
       <table className="w-full min-w-[720px] table-fixed border-collapse">
         <thead>
           <tr className="h-11 bg-head">
-            <th scope="col" className={cn(HEAD, "w-[340px] pl-5")}>Project</th>
+            <th scope="col" className={cn(HEAD, "sticky left-0 z-10 w-[180px] bg-head pl-5 md:w-[340px]")}>Project</th>
             <th scope="col" className={HEAD}>Hours logged</th>
             <th scope="col" className={HEAD}>Billable</th>
             <th scope="col" className={HEAD}>Non-billable</th>
@@ -114,10 +114,10 @@ function ProjectsTable({ projects, data, query }: { projects: StaffProject[]; da
           )}
           {projects.map((p) => (
             <tr key={p.name} className="h-14 border-t border-line">
-              <td className="overflow-hidden pl-5 pr-4">
+              <td className="sticky left-0 z-10 overflow-hidden bg-canvas pl-5 pr-4">
                 <Link
                   href={`/projects/${encodeURIComponent(p.name)}${query ? `?${query}` : ""}`}
-                  className="block truncate text-sm font-medium text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  className="block truncate py-4 text-sm font-medium text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {p.name}
                 </Link>
@@ -130,7 +130,7 @@ function ProjectsTable({ projects, data, query }: { projects: StaffProject[]; da
           ))}
           {projects.length > 0 && (
             <tr className="h-12 bg-field">
-              <th scope="row" className="pl-5 text-left text-sm font-medium text-ink">Total</th>
+              <th scope="row" className="sticky left-0 z-10 bg-field pl-5 text-left text-sm font-medium text-ink">Total</th>
               <td className="whitespace-nowrap"><Amount value={data.hours} /></td>
               <td className="whitespace-nowrap"><Amount value={data.billableHours} /></td>
               <td className="whitespace-nowrap"><Amount value={round1(data.hours - data.billableHours)} /></td>
@@ -193,11 +193,11 @@ export function StaffDetailPage({ id }: StaffDetailPageProps) {
           period={period}
           bounds={data.bounds}
         />
-        <dl className="flex flex-wrap gap-x-12 gap-y-3 text-sm leading-[normal]">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm leading-[normal] sm:flex sm:flex-wrap sm:gap-x-12 sm:gap-y-3">
           {meta.map((m) => (
-            <div key={m.label} className="flex flex-col gap-1.5">
+            <div key={m.label} className="flex min-w-0 flex-col gap-1.5">
               <dt className="text-[13px] text-body">{m.label}</dt>
-              <dd className="font-medium text-ink">{m.value ?? "—"}</dd>
+              <dd className="break-words font-medium text-ink">{m.value ?? "—"}</dd>
             </div>
           ))}
         </dl>

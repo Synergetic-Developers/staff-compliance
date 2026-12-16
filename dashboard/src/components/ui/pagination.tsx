@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const BTN = "flex size-9 items-center justify-center rounded-lg text-[14px] font-medium";
+const BTN = "flex size-9 max-sm:size-11 items-center justify-center rounded-lg text-[14px] font-medium";
 
 export function Pagination({
   page,

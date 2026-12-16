@@ -94,7 +94,7 @@ function AdminContent() {
     <div className="flex flex-col gap-7">
       <header className={cn("flex items-end justify-between gap-3", panelOpen && "max-lg:hidden")}>
         <h1 className={PAGE_TITLE}>Admin</h1>
-        <button type="button" onClick={() => setOpen("new")} className="btn-primary w-auto shrink-0">
+        <button type="button" onClick={() => setOpen("new")} className="btn-primary min-h-11 w-auto shrink-0">
           <Plus className="size-[18px]" strokeWidth={2.5} />
           New user
         </button>
@@ -116,7 +116,7 @@ function AdminContent() {
             onBlur={() => draft.trim() !== search && refilter(() => setSearch(draft.trim()))}
             placeholder="Search by name or email"
             aria-label="Search users"
-            className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-placeholder"
+            className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-[14px] placeholder:text-placeholder"
           />
         </form>
         <Dropdown label="Role:" align="right" selectedId={role} items={ROLE_OPTIONS} onSelect={(v) => refilter(() => setRole(v))} />

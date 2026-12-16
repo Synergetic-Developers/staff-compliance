@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
-import * as Tooltip from "@radix-ui/react-tooltip";
+"use client";
+
+import { useState, type PointerEvent, type ReactNode } from "react";
 import { SectionTitle } from "@/components/overview/SectionTitle";
 import { cn } from "@/lib/utils";
 
@@ -10,30 +11,8 @@ export interface Bar {
   colour: string;
   /** Draw the value above the bar in the red "over" colour. */
   alert?: boolean;
-  /** Shown above the value when the bar's column is hovered, e.g. "November 2026". */
+  /** Shown above the bar on hover (mouse) or tap (touch), e.g. "November 2026". */
   tooltip?: string;
-}
-
-/** Hovering anywhere in a bar's column (even an empty one) shows its period and value. */
-function BarTip({ tip, value, children }: { tip?: string; value: number; children: ReactNode }) {
-  if (!tip) return children;
-  return (
-    <Tooltip.Root>
-      <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content
-          side="top"
-          sideOffset={6}
-          className="z-50 rounded-lg border border-line bg-popover px-3 py-2 text-[13px] leading-[normal] shadow-[0_12px_32px_rgba(0,0,0,0.1)]"
-        >
-          <p className="font-medium text-ink">{tip}</p>
-          <p className="text-body">
-            {value} staff overloaded
-          </p>
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
-  );
 }
 
 interface WorkloadChartProps {
@@ -52,6 +31,15 @@ export function WorkloadChart({ title, icon, legend, bars, sparse, className }: 
   const ticks = [top, top / 2, 0];
   const last = bars.length - 1;
   const shown = (i: number) => !sparse || i === last || (last - i) % 3 === 0;
+
+  // Mouse: hover shows the nearest bar's tip. Touch: tap toggles it, and the whole plot is the target since the bars are narrow.
+  const [active, setActive] = useState<number | null>(null);
+  const pick = (e: PointerEvent<HTMLDivElement>) => {
+    const { left, width } = e.currentTarget.getBoundingClientRect();
+    const i = Math.min(last, Math.max(0, Math.floor(((e.clientX - left) / width) * bars.length)));
+    return bars[i]?.tooltip ? i : null;
+  };
+  const tipBar = active === null ? null : bars[active];
 
   return (
     <section className={cn("flex min-h-[240px] min-w-0 flex-col rounded-xl border border-line bg-canvas px-[18px] py-[14px]", className)}>
@@ -72,7 +60,7 @@ export function WorkloadChart({ title, icon, legend, bars, sparse, className }: 
       <div
         role="img"
         aria-label={`${title}: ${bars.map((b) => `${b.label} ${b.value}`).join(", ")}`}
-        className="relative mb-7 ml-10 mt-6 min-h-[112px] flex-1"
+        className="relative mb-7 ml-10 mt-6 min-h-[112px] flex-1 max-sm:mb-10"
       >
         {ticks.map((t) => (
           <div key={t} className="absolute inset-x-0 border-t border-line" style={{ top: `${((top - t) / top) * 100}%` }}>
@@ -80,10 +68,19 @@ export function WorkloadChart({ title, icon, legend, bars, sparse, className }: 
           </div>
         ))}
 
-        <div aria-hidden className={cn("absolute inset-0 flex items-end", sparse ? "gap-[10px] px-1.5" : "justify-around px-2")}>
+        <div
+          aria-hidden
+          onPointerMove={(e) => e.pointerType === "mouse" && setActive(pick(e))}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
+          onPointerUp={(e) => {
+            if (e.pointerType === "mouse") return;
+            const i = pick(e);
+            setActive(i === active ? null : i);
+          }}
+          className={cn("absolute inset-0 flex items-end", sparse ? "gap-1 px-1.5 sm:gap-[10px]" : "justify-around px-2")}
+        >
           {bars.map((b, i) => (
-            <BarTip key={b.label} tip={b.tooltip} value={b.value}>
-            <div className={cn("relative flex h-full flex-col justify-end", sparse ? "flex-1" : "w-[14%] max-w-14")}>
+            <div key={b.label} className={cn("relative flex h-full flex-col justify-end", sparse ? "flex-1" : "w-[14%] max-w-14")}>
               <div className={cn("relative rounded-t-[3px]", b.colour)} style={{ height: `${(b.value / top) * 100}%` }}>
                 {(!sparse || i === last) && (
                   <span
@@ -101,16 +98,32 @@ export function WorkloadChart({ title, icon, legend, bars, sparse, className }: 
                   className={cn(
                     "absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap text-[13px] leading-[normal]",
                     sparse && i === last ? "font-medium text-ink" : "text-body",
-                    !sparse && "max-sm:text-[11px]",
+                    !sparse && "max-sm:w-11 max-sm:whitespace-normal max-sm:text-center max-sm:text-[11px]",
                   )}
                 >
                   {b.label}
                 </span>
               )}
             </div>
-            </BarTip>
           ))}
         </div>
+
+        {tipBar && active !== null && (
+          <div
+            role="status"
+            className={cn(
+              "pointer-events-none absolute z-10 whitespace-nowrap rounded-lg border border-line bg-popover px-3 py-2 text-[13px] leading-[normal] shadow-[0_12px_32px_rgba(0,0,0,0.1)]",
+              active < last / 4 ? "left-0" : active > (last * 3) / 4 ? "right-0" : "-translate-x-1/2",
+            )}
+            style={{
+              bottom: `calc(${(tipBar.value / top) * 100}% + 28px)`,
+              left: active < last / 4 || active > (last * 3) / 4 ? undefined : `${((active + 0.5) / bars.length) * 100}%`,
+            }}
+          >
+            <p className="font-medium text-ink">{tipBar.tooltip}</p>
+            <p className="text-body">{tipBar.value} staff overloaded</p>
+          </div>
+        )}
       </div>
     </section>
   );

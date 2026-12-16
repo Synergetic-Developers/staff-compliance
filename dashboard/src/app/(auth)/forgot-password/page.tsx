@@ -35,17 +35,17 @@ export default function ForgotPasswordPage() {
         title="Check your email"
         subtitle={`If ${sentTo} has an account, a reset link is on its way. It expires in 15 minutes.`}
       >
-        <Link href="/login" className="btn-secondary">
+        <Link href="/login" className="btn-secondary min-h-11">
           Back to log in
         </Link>
         {send.error && <Alert variant="error" title={send.error.message} />}
-        <p className="flex items-center justify-center gap-1 text-[14px] text-ink-muted">
+        <p className="flex flex-wrap items-center justify-center gap-x-1 text-[14px] text-ink-muted">
           Didn’t get it?
           <button
             type="button"
             disabled={send.isPending}
             onClick={() => send.mutate({ email: sentTo })}
-            className="cursor-pointer font-medium text-brand hover:underline disabled:opacity-60"
+            className="min-h-11 cursor-pointer px-1 font-medium text-brand hover:underline disabled:opacity-60"
           >
             Resend link
           </button>
@@ -66,7 +66,7 @@ export default function ForgotPasswordPage() {
           error={formState.errors.email?.message}
           {...register("email")}
         />
-        <button type="submit" className="btn-primary" disabled={send.isPending}>
+        <button type="submit" className="btn-primary min-h-11" disabled={send.isPending}>
           {send.isPending ? <Spinner /> : "Send reset link"}
         </button>
       </form>

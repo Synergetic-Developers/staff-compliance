@@ -28,14 +28,14 @@ export function DownloadButton({ filename, count, build }: DownloadButtonProps) 
       disabled={count === 0}
       aria-label={label}
       title={label}
-      className="group flex h-[30px] shrink-0 cursor-pointer items-center gap-2 rounded-full bg-field pl-3.5 pr-1 text-[14px] font-medium text-ink outline-none transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-line focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+      className="group flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-field pl-3.5 pr-1 text-[14px] lg:h-[30px] font-medium text-ink outline-none transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-line focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
     >
       Download
-      <span className="flex size-[22px] items-center justify-center rounded-full bg-surface transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105">
+      <span className="flex size-9 items-center justify-center rounded-full bg-surface lg:size-[22px] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105">
         <Download
           strokeWidth={1.5}
           aria-hidden
-          className="size-3.5 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-y-px"
+          className="size-4 transition-transform lg:size-3.5 duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-y-px"
         />
       </span>
     </button>

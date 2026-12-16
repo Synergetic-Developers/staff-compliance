@@ -130,13 +130,16 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+
+  /* No 300ms tap delay or double-tap zoom on controls. */
+  a, button, [role="button"], summary, label { touch-action: manipulation; }
 }
 
 /* Pill buttons used by every auth screen (ERR Portal design system). */
 @layer components {
   .btn-primary,
   .btn-secondary {
-    @apply flex w-full cursor-pointer items-center justify-center gap-2 rounded-full px-[18px] py-[7px] text-[15px] font-medium leading-[1.33] transition-[filter] duration-100 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-[18px] py-[7px] lg:min-h-0 text-[15px] font-medium leading-[1.33] transition-[filter] duration-100 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
     color: #fff;
@@ -184,7 +187,9 @@
 
 /* iOS Safari zooms when a focused field's font size is under 16px. */
 @media (max-width: 767px), (pointer: coarse) {
-  input {
+  input,
+  select,
+  textarea {
     font-size: 16px;
   }
 }

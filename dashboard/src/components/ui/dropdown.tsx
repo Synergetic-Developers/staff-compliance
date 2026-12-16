@@ -20,7 +20,7 @@ export function DropdownList({ items, selectedId, onSelect }: { items: DropdownI
   return (
     <>
       {searchable && (
-        <label className="mb-1 flex items-center gap-2 rounded-xl bg-field px-3 py-1.5">
+        <label className="mb-1 flex items-center gap-2 rounded-xl bg-field px-3 py-1.5 max-lg:min-h-11">
           <Search className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
           <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search options" className="w-full min-w-28 bg-transparent text-[13px] outline-none placeholder:text-placeholder" />
         </label>
@@ -33,7 +33,7 @@ export function DropdownList({ items, selectedId, onSelect }: { items: DropdownI
             role="option"
             aria-selected={item.id === selectedId}
             onClick={() => onSelect(item.id)}
-            className={cn("flex cursor-pointer items-center gap-3 whitespace-nowrap rounded-xl px-3 py-1.5 text-[14px] hover:bg-field", item.id === selectedId && "bg-field font-medium")}
+            className={cn("flex cursor-pointer items-center gap-3 whitespace-nowrap rounded-xl px-3 py-1.5 text-[14px] hover:bg-field max-lg:min-h-11", item.id === selectedId && "bg-field font-medium")}
           >
             {item.name}
             {item.id === selectedId && <Check className="ml-auto size-4 shrink-0 text-brand" />}
@@ -72,7 +72,7 @@ export function Dropdown({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
-        className="flex w-max max-w-full cursor-pointer items-center gap-2 rounded-full border border-line-input bg-surface py-1.5 pl-3 pr-2 text-[14px] sm:gap-3 sm:pl-4 sm:pr-3"
+        className="flex w-max max-w-full cursor-pointer items-center gap-2 rounded-full border border-line-input bg-surface py-1.5 max-lg:min-h-11 pl-3 pr-2 text-[14px] sm:gap-3 sm:pl-4 sm:pr-3"
       >
         {label && <span className="shrink-0 border-r border-line-input pr-2 text-ink-muted sm:pr-3">{label.replace(/:$/, "")}</span>}
         <span className="truncate whitespace-nowrap font-medium leading-[1.4]">{selected?.name ?? ""}</span>

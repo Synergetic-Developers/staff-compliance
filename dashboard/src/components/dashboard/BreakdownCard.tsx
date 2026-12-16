@@ -55,7 +55,7 @@ export function BreakdownCard({ divisions, departments }: BreakdownCardProps) {
               aria-selected={kind === tab.kind}
               onClick={() => setKind(tab.kind)}
               className={cn(
-                "h-[30px] rounded-full px-3.5 text-[13px] font-medium leading-[normal] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "h-11 rounded-full px-4 text-[13px] md:h-[30px] md:px-3.5 font-medium leading-[normal] outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 kind === tab.kind ? "bg-field text-ink" : "text-body hover:bg-field/60",
               )}
             >
@@ -68,7 +68,7 @@ export function BreakdownCard({ divisions, departments }: BreakdownCardProps) {
       {units.length === 0 ? (
         <p className="py-16 text-center text-[14px] text-ink-muted">No {kind} data for this week.</p>
       ) : (
-        <div className="mt-10 min-h-[300px] flex-1 overflow-x-auto slim-scroll">
+        <div className="mt-10 min-h-[300px] flex-1 overflow-x-auto slim-scroll max-md:pb-2">
           <ul className="flex h-full min-w-full">
             {units.map((u) => {
               const pct = Math.min(u.compliance, 100);

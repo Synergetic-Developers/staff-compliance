@@ -47,7 +47,7 @@ export function TopProjectsCard({ projects: all }: TopProjectsCardProps) {
   );
   return (
     <section className="flex flex-col">
-      <div className="flex h-[30px] items-center">
+      <div className="flex min-h-[30px] items-center">
         <SectionTitle icon={FolderSm}>Top projects by hours logged</SectionTitle>
       </div>
 
