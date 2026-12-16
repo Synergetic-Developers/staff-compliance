@@ -31,10 +31,10 @@ export function Pager({ pageSize, onPageSizeChange, page, pageCount, onPageChang
         />
       </div>
       {summary && (
-        <p className="whitespace-nowrap text-center text-[13px] text-ink-muted max-sm:order-first max-sm:mb-2 max-sm:w-full">{summary}</p>
+        <p className="whitespace-nowrap text-center text-[14px] text-ink-muted max-sm:order-first max-sm:mb-2 max-sm:w-full">{summary}</p>
       )}
       <div className="flex flex-1 items-center justify-end gap-2.5">
-        <p className="text-[13px] font-medium text-ink">
+        <p className="text-[14px] font-medium text-ink">
           Page {page + 1} of {pageCount}
         </p>
         {[

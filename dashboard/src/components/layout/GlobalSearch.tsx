@@ -124,7 +124,7 @@ export function GlobalSearch({ mobile = false, onNavigate }: { mobile?: boolean;
                         <g.icon className="size-4 shrink-0 text-brand" aria-hidden />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[14px] font-medium leading-[1.4]">{hit.title}</span>
-                          <span className="block truncate text-[12px] leading-normal text-ink-muted">{hit.subtitle}</span>
+                          <span className="block truncate text-[13px] leading-normal text-ink-muted">{hit.subtitle}</span>
                         </span>
                       </button>
                     );

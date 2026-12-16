@@ -58,7 +58,7 @@ export function FilterHeader({ label, plural, options, value, onChange, sort, cl
   return (
     <th
       scope="col"
-      className={className ?? "px-0 text-left text-[13px] font-medium text-white"}
+      className={className ?? "px-0 text-left text-[14px] font-medium text-white"}
       aria-sort={sort?.dir ? (sort.dir === 1 ? "ascending" : "descending") : undefined}
     >
       <DropdownMenu

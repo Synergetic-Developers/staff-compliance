@@ -16,7 +16,7 @@ const panel =
   "z-50 min-w-[10rem] overflow-hidden rounded-xl border border-line bg-popover p-1.5 text-ink shadow-[0_12px_32px_rgba(0,0,0,0.1)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0";
 
 const item =
-  "relative flex cursor-pointer select-none items-center gap-2 rounded-md px-3 py-2 text-[13px] font-medium text-ink outline-none transition-colors focus:bg-field data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+  "relative flex cursor-pointer select-none items-center gap-2 rounded-md px-3 py-2 text-[14px] font-medium text-ink outline-none transition-colors focus:bg-field data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
 
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof Primitive.Content>,
@@ -89,7 +89,7 @@ const DropdownMenuLabel = ({
   ...props
 }: React.ComponentPropsWithoutRef<typeof Primitive.Label>) => (
   <Primitive.Label
-    className={cn("px-3 py-2 text-[12px] font-normal text-ink-muted", className)}
+    className={cn("px-3 py-2 text-[13px] font-normal text-ink-muted", className)}
     {...props}
   />
 );

@@ -23,7 +23,7 @@ export function LoadingState({
       )}
     >
       <LoaderCircle className="size-[22px] animate-spin motion-reduce:animate-none" aria-hidden />
-      <p className="text-[13px] leading-normal">{label}</p>
+      <p className="text-[14px] leading-normal">{label}</p>
     </div>
   );
 }

@@ -13,7 +13,7 @@ export function RoleChip({ name, on, count, ...props }: { name: string; on: bool
       {on && <Check className="size-3.5" aria-hidden />}
       {name}
       {on && count !== undefined && (
-        <span className={cn("rounded-full px-1.5 text-[12px] leading-[1.5]", count ? "bg-white/20" : "bg-danger-bg text-danger-fg")}>{count}</span>
+        <span className={cn("rounded-full px-1.5 text-[13px] leading-[1.5]", count ? "bg-white/20" : "bg-danger-bg text-danger-fg")}>{count}</span>
       )}
     </button>
   );
@@ -33,7 +33,7 @@ function ScopeList({ title, options, selected, onToggle, onRemove }: {
   });
   return (
     <div className="flex flex-col">
-      <p className="px-3 pb-1 pt-2 text-[12px] font-medium leading-normal text-placeholder">{title}</p>
+      <p className="px-3 pb-1 pt-2 text-[13px] font-medium leading-normal text-placeholder">{title}</p>
       {options.length === 0 && <p className="px-3 py-2 text-[13px] text-ink-muted">Nothing to choose from.</p>}
       <ul className="flex flex-col">
         {options.map((o, i) => {
@@ -50,7 +50,7 @@ function ScopeList({ title, options, selected, onToggle, onRemove }: {
         })}
       </ul>
       {onRemove && (
-        <button type="button" onClick={() => { onRemove(); close(); }} className="mt-1.5 flex h-9 w-full cursor-pointer items-center justify-center rounded-t-sm bg-danger-bg px-3 text-center text-[13px] font-medium text-danger-fg transition-opacity duration-300 hover:opacity-80">
+        <button type="button" onClick={() => { onRemove(); close(); }} className="mt-1.5 flex h-9 w-full cursor-pointer items-center justify-center rounded-t-sm bg-danger-bg px-3 text-center text-[14px] font-medium text-danger-fg transition-opacity duration-300 hover:opacity-80">
           Remove role
         </button>
       )}

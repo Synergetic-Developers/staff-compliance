@@ -62,7 +62,7 @@ function OptionList({ items, selectedId, onSelect }: CrumbSwitch) {
             aria-selected={item.id === selectedId}
             onClick={() => onSelect(item.id)}
             className={cn(
-              "flex cursor-pointer items-center gap-3 whitespace-nowrap rounded-xl px-3 py-1.5 text-[13px] hover:bg-field",
+              "flex cursor-pointer items-center gap-3 whitespace-nowrap rounded-xl px-3 py-1.5 text-[14px] hover:bg-field",
               item.id === selectedId && "bg-field font-medium",
             )}
           >
@@ -123,7 +123,7 @@ export function Breadcrumb({ items, tone = "brand" }: BreadcrumbProps) {
   return (
     <nav
       aria-label="Breadcrumb"
-      className={cn("flex flex-wrap items-center pb-3 leading-normal", plain ? "gap-2 text-[13px]" : "gap-1.5 text-[14px]")}
+      className={cn("flex flex-wrap items-center pb-3 leading-normal", plain ? "gap-2 text-[14px]" : "gap-1.5 text-[14px]")}
     >
       <button
         type="button"

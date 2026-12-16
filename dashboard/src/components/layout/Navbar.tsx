@@ -142,7 +142,7 @@ export function Navbar() {
       <div className="group relative hidden lg:block">
         <button
           type="button"
-          className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-avatar-bg text-[13px] font-semibold text-avatar-fg"
+          className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-avatar-bg text-[14px] font-semibold text-avatar-fg"
           aria-label="Account menu"
         >
           {initials(session?.user.name)}

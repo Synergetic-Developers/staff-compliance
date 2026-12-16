@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const BTN = "flex size-9 items-center justify-center rounded-lg text-[13px] font-medium";
+const BTN = "flex size-9 items-center justify-center rounded-lg text-[14px] font-medium";
 
 export function Pagination({
   page,
@@ -39,7 +39,7 @@ export function Pagination({
 
   const short = (
     <div className="flex items-center justify-between gap-2 pt-4 lg:px-3">
-      <span className="text-[13px] text-ink-muted">{from}–{to} of {total}</span>
+      <span className="text-[14px] text-ink-muted">{from}–{to} of {total}</span>
       <div className="flex items-center gap-1.5">
         {nav(page - 1, page === 1, "Previous page", <ChevronLeft className="size-3.5" />)}
         {nav(page + 1, page === last, "Next page", <ChevronRight className="size-3.5" />)}
@@ -52,7 +52,7 @@ export function Pagination({
     <>
       <div className="sm:hidden">{short}</div>
       <div className="hidden items-center justify-between gap-3 pt-4 sm:flex">
-        <span className="text-[13px] text-ink-muted">
+        <span className="text-[14px] text-ink-muted">
           {from}–{to} of {total} {label}
         </span>
         <div className="flex items-center gap-1.5">

@@ -28,7 +28,7 @@ const ALERT_SHARE = 10;
 
 const UNIT_TITLE = { day: "Day", week: "Week", month: "Month" } as const;
 
-const HEAD = "text-left text-[13px] font-medium text-white";
+const HEAD = "text-left text-[14px] font-medium text-white";
 const num = (n: number) => n.toLocaleString("en-US");
 
 function Amount({ value, unit, className }: { value: string | number; unit: string; className?: string }) {
@@ -47,7 +47,7 @@ function Overloaded({ g }: { g: WorkloadGroup }) {
   return (
     <span className={cn("flex items-baseline gap-1.5 whitespace-nowrap", alert ? "text-low" : "text-body")}>
       <span className={cn("text-sm font-medium", !alert && "text-ink")}>{g.overloaded}</span>
-      <span className="text-[13px]">
+      <span className="text-[14px]">
         of {num(g.staff)} · {share}%
       </span>
     </span>

@@ -71,7 +71,7 @@ function BillableCard({ data }: { data: StaffDetailResponse }) {
             <span className="text-xs text-body">billable</span>
           </div>
         </div>
-        <ul className="flex min-w-[160px] flex-1 flex-col gap-3 text-[13px]">
+        <ul className="flex min-w-[160px] flex-1 flex-col gap-3 text-[14px]">
           {legend.map((l) => (
             <li key={l.label} className="flex items-center justify-between gap-4">
               <span className="flex items-center gap-2 font-medium text-ink">
@@ -89,7 +89,7 @@ function BillableCard({ data }: { data: StaffDetailResponse }) {
   );
 }
 
-const HEAD = "px-0 text-left text-[13px] font-medium text-white";
+const HEAD = "px-0 text-left text-[14px] font-medium text-white";
 
 function ProjectsTable({ projects, data, query }: { projects: StaffProject[]; data: StaffDetailResponse; query: string }) {
   return (

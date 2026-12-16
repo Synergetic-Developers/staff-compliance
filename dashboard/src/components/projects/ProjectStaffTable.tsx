@@ -26,7 +26,7 @@ const num = (n: number) => n.toLocaleString("en-US");
 const departmentOf = (p: ProjectPerson) => p.departmentName ?? "No department";
 const isBillable = (p: ProjectPerson) => p.billableHours > 0;
 
-const HEAD = "px-0 text-left text-[13px] font-medium text-white";
+const HEAD = "px-0 text-left text-[14px] font-medium text-white";
 
 /** A number in the table with its unit in the muted smaller type, e.g. "45 hrs". */
 function Amount({ value, unit }: { value: number; unit: string }) {

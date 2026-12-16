@@ -87,7 +87,7 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="flex items-center gap-2.5 rounded-full bg-field px-3.5 py-[9px] text-[13px] font-medium leading-[normal] text-ink outline-none transition-colors hover:bg-chip focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex items-center gap-2.5 rounded-full bg-field px-3.5 py-[9px] text-[14px] font-medium leading-[normal] text-ink outline-none transition-colors hover:bg-chip focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Calendar />
         {formatPeriod(value)}
@@ -108,7 +108,7 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
                 aria-pressed={m === mode}
                 onClick={() => switchMode(m)}
                 className={cn(
-                  "rounded-full px-3 py-1.5 text-[13px] font-medium leading-[normal] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "rounded-full px-3 py-1.5 text-[14px] font-medium leading-[normal] outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   m === mode ? "bg-field text-ink" : "text-body hover:bg-field/60",
                 )}
               >
@@ -258,14 +258,14 @@ export function PeriodPicker({ value, bounds, onChange }: PeriodPickerProps) {
           )}
 
           <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-[3px] text-[13px] font-medium leading-[normal]">
+            <div className="flex min-w-0 flex-col gap-[3px] text-[14px] font-medium leading-[normal]">
               <span className="text-body">Selected</span>
               <span className="truncate text-ink">{formatPeriod(pending)}</span>
             </div>
             <button
               type="button"
               onClick={apply}
-              className="shrink-0 rounded-full bg-brand px-[18px] py-[9px] text-[13px] font-medium leading-[normal] text-white outline-none transition-colors hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 rounded-full bg-brand px-[18px] py-[9px] text-[14px] font-medium leading-[normal] text-white outline-none transition-colors hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-ring"
             >
               Apply
             </button>

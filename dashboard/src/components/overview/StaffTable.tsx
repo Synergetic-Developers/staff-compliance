@@ -156,7 +156,7 @@ export function StaffTable({ staff, expectedHours, showDivision, showStreak }: S
   const Th = ({ children, sortKey, className }: { children: ReactNode; sortKey?: SortKey; className?: string }) => (
     <th
       scope="col"
-      className={cn("px-0 text-left text-[13px] font-medium text-white", className)}
+      className={cn("px-0 text-left text-[14px] font-medium text-white", className)}
       aria-sort={
         sortKey && sort.key === sortKey ? (sort.dir === 1 ? "ascending" : "descending") : undefined
       }

@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 const SCOPED: Partial<Record<AppRole, string>> = { division_lead: "Divisions", department_lead: "Departments" };
 
 const PILL =
-  "flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[14px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 const LABEL = "text-[11px] font-medium uppercase tracking-[0.66px] text-placeholder";
 const INPUT =
   "h-10 rounded-lg border border-line-input bg-surface px-3 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -39,7 +39,7 @@ export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md"
       aria-hidden
       className={cn(
         "flex shrink-0 items-center justify-center rounded-full bg-avatar-bg font-medium text-avatar-fg",
-        size === "sm" ? "size-7 text-[11px]" : "size-9 text-[13px]",
+        size === "sm" ? "size-7 text-[11px]" : "size-9 text-[14px]",
       )}
     >
       {initials}
@@ -202,7 +202,7 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
             })}
           </div>
           <p className="text-[13px] text-ink-muted">Hover a lead role to choose its divisions or departments.</p>
-          {dirty && scopeError && <p className="text-[13px] text-danger-fg">{scopeError}</p>}
+          {dirty && scopeError && <p className="text-[14px] text-danger-fg">{scopeError}</p>}
         </section>
 
         {user && (
@@ -258,7 +258,7 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
                         placeholder="Current password"
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
-                        className="h-8 rounded-full bg-field px-3 text-[13px]"
+                        className="h-8 rounded-full bg-field px-3 text-[14px]"
                       />
                     )}
                     <input
@@ -268,7 +268,7 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
                       placeholder="New password (8+ characters)"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="h-8 rounded-full bg-field px-3 text-[13px]"
+                      className="h-8 rounded-full bg-field px-3 text-[14px]"
                     />
                     <button
                       type="button"
