@@ -16,6 +16,16 @@ export function useCollapsedGroups() {
   return { collapsed, toggle };
 }
 
+/** A group's hours total: summed floats (1165.8999…) shown to 2dp, in the row's type: value 14px medium, unit 13px muted. */
+export function GroupHours({ value }: { value: number }) {
+  return (
+    <>
+      <span>{value.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>{" "}
+      <span className="text-[13px] font-normal text-body">hrs</span>
+    </>
+  );
+}
+
 interface GroupHeaderRowProps {
   name: string;
   /** e.g. "· 12 people". */
@@ -45,7 +55,7 @@ export function GroupHeaderRow({ name, count, open, onToggle, span, cells }: Gro
         </button>
       </th>
       {cells.map((cell, i) => (
-        <td key={i} className="whitespace-nowrap text-[13px] font-medium text-ink">
+        <td key={i} className="whitespace-nowrap text-sm font-medium text-ink">
           {cell}
         </td>
       ))}

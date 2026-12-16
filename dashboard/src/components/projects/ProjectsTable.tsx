@@ -8,7 +8,7 @@ import { ChevronRight, SortArrows } from "@/components/icons/figma";
 import { Pager } from "@/components/overview/Pager";
 import { PillSelect } from "@/components/overview/PillSelect";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { GroupHeaderRow, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
+import { GroupHeaderRow, GroupHours, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
 import type { ProjectRow } from "@/lib/projects";
 import { cn } from "@/lib/utils";
 
@@ -188,8 +188,8 @@ export function ProjectsTable({ projects, showLead = true }: ProjectsTableProps)
                       onToggle={() => toggle(group)}
                       span={1}
                       cells={[
-                        `${num(members.reduce((sum, m) => sum + m.hours, 0))} hrs`,
-                        `${num(members.reduce((sum, m) => sum + m.billableHours, 0))} hrs`,
+                        <GroupHours value={members.reduce((sum, m) => sum + m.hours, 0)} />,
+                        <GroupHours value={members.reduce((sum, m) => sum + m.billableHours, 0)} />,
                         null, // people: a person on two projects would count twice
                         `${members.reduce((sum, m) => sum + m.share, 0)}%`,
                         null,

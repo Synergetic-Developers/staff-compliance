@@ -8,7 +8,7 @@ import { SortArrows } from "@/components/icons/figma";
 import { Pager } from "@/components/overview/Pager";
 import { PillSelect } from "@/components/overview/PillSelect";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { GroupHeaderRow, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
+import { GroupHeaderRow, GroupHours, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
 import type { ProjectPerson } from "@/lib/project-detail";
 import { cn } from "@/lib/utils";
 
@@ -188,8 +188,8 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
                       onToggle={() => toggle(group)}
                       span={2}
                       cells={[
-                        `${num(members.reduce((sum, m) => sum + m.hours, 0))} hrs`,
-                        `${num(members.reduce((sum, m) => sum + m.billableHours, 0))} hrs`,
+                        <GroupHours value={members.reduce((sum, m) => sum + m.hours, 0)} />,
+                        <GroupHours value={members.reduce((sum, m) => sum + m.billableHours, 0)} />,
                         `${Math.round(members.reduce((sum, m) => sum + m.share, 0) * 10) / 10}%`,
                         null,
                       ]}

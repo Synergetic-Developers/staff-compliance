@@ -9,7 +9,7 @@ import { Pager } from "@/components/overview/Pager";
 import { PillSelect } from "@/components/overview/PillSelect";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FilterHeader } from "@/components/shared/FilterHeader";
-import { GroupHeaderRow, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
+import { GroupHeaderRow, GroupHours, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
 import { averageCompliance, type StaffRow } from "@/lib/overview";
 import { cn } from "@/lib/utils";
 
@@ -279,7 +279,7 @@ export function StaffTable({ staff, expectedHours, overloadHours, showDivision, 
                       span={showDivision ? 3 : 2}
                       cells={[
                         average === null ? "—" : `${average}%`,
-                        `${members.reduce((sum, m) => sum + m.hours, 0)} hrs`,
+                        <GroupHours value={members.reduce((sum, m) => sum + m.hours, 0)} />,
                         ...(showWeeks ? [null] : []),
                       ]}
                     />
