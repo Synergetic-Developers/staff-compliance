@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { fetchKimaiStaff, fetchSecondsBetween, fetchWeeklySeconds } from "@/db/kimai";
+import { fetchDailySeconds, fetchKimaiStaff, fetchSecondsBetween, fetchWeeklySeconds } from "@/db/kimai";
 import { fetchOrgUnits } from "@/db/org";
 import { requireSession } from "@/lib/auth-server";
+import { buildTrend, periodCompliance } from "@/lib/dashboard";
 import {
   averageCompliance,
   buildStaffRow,
@@ -15,6 +16,7 @@ import {
 import { periodExpectedHours, shiftPeriod } from "@/lib/period";
 import { periodQueryShape, requestPeriod } from "@/lib/period-query";
 import { hasAnyRole } from "@/lib/roles";
+import { periodsEnding } from "@/lib/workload";
 
 const querySchema = z.object({
   ...periodQueryShape,
@@ -90,11 +92,14 @@ export async function GET(request: Request) {
   }
 
   // The weeks-in-a-row column only exists for a week, so the heavy 52-week query is skipped otherwise.
-  const [people, seconds, previousSeconds, weekly] = await Promise.all([
+  // The trend sparkline only shows on a division or department page.
+  const wantsTrend = scope.kind !== "all";
+  const [people, seconds, previousSeconds, weekly, daily] = await Promise.all([
     fetchKimaiStaff(),
     fetchSecondsBetween(period.from, period.to),
     fetchSecondsBetween(previous.from, previous.to),
     period.mode === "week" ? fetchWeeklySeconds(week) : new Map<number, Map<string, number>>(),
+    wantsTrend ? fetchDailySeconds(periodsEnding(period)[0].from, period.to) : new Map<number, Map<string, number>>(),
   ]);
 
   const inScope = people
@@ -132,6 +137,9 @@ export async function GET(request: Request) {
     compliance: averageCompliance(staff),
     previousCompliance: averageCompliance(previousStaff),
     departments: scope.kind === "division" ? departmentBreakdown(staff) : [],
+    trend: wantsTrend
+      ? buildTrend(period, (p) => periodCompliance(inScope.map(({ person }) => person), daily, p), () => null)
+      : [],
   };
   return NextResponse.json(body);
 }

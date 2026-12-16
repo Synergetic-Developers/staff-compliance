@@ -1,6 +1,7 @@
 // Pure compliance logic for the Overview pages. No DB or framework imports so it
 // runs on the server (API route) and the client (week labels) and is unit-testable.
 
+import type { TrendPoint } from "./dashboard";
 import type { Period, PeriodBounds } from "./period";
 
 export const EXPECTED_HOURS = 45;
@@ -256,4 +257,6 @@ export interface OverviewResponse {
   compliance: number | null;
   previousCompliance: number | null;
   departments: DepartmentSummary[];
+  /** Compliance of this division or department over the last 12 periods, oldest first; empty for all staff. */
+  trend: TrendPoint[];
 }

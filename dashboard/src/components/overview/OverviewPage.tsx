@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Users } from "lucide-react";
 import { ApiError } from "@/api/client";
 import { Building, Layers, UsersLarge, UsersSmall } from "@/components/icons/figma";
+import { ComplianceSparkline } from "@/components/overview/ComplianceSparkline";
 import { ComplianceSummary } from "@/components/overview/ComplianceSummary";
 import { DepartmentChart } from "@/components/overview/DepartmentChart";
 import { DivisionProjects } from "@/components/overview/DivisionProjects";
@@ -123,6 +124,7 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
                 mode={data.period.mode}
               />
               {data.departments.length > 0 && <DepartmentChart departments={data.departments} />}
+              {data.trend.length > 0 && <ComplianceSparkline trend={data.trend} mode={data.period.mode} />}
             </div>
             <div className="space-y-[38px]">
               <section className="space-y-[13px]">
@@ -136,12 +138,17 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
 
         {data.scope.kind === "department" && (
           <div className="space-y-5">
-            <ComplianceSummary
-              label="Department compliance"
-              value={data.compliance}
-              previous={data.previousCompliance}
-              mode={data.period.mode}
-            />
+            <div className="grid w-fit gap-x-16 gap-y-4 sm:grid-cols-2">
+              <ComplianceSummary
+                label="Department compliance"
+                value={data.compliance}
+                previous={data.previousCompliance}
+                mode={data.period.mode}
+              />
+              {data.trend.length > 0 && (
+                <ComplianceSparkline trend={data.trend} mode={data.period.mode} plotClassName="h-11" />
+              )}
+            </div>
             {table}
           </div>
         )}
