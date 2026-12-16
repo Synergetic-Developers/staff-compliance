@@ -13,16 +13,32 @@ services:
       MYSQL_DATABASE: ${KIMAI_DB_NAME:-kimai}
       MYSQL_USER: ${KIMAI_DB_USER:-kimai}
       MYSQL_PASSWORD: ${KIMAI_DB_PASSWORD:?set in .env}
-      # Used by kimai-db/init/03-dashboard-readonly.sh
+      # Used by the post_start hook below
       DASHBOARD_RO_USER: ${KIMAI_DB_RO_USER:-dashboard_ro}
       DASHBOARD_RO_PASSWORD: ${KIMAI_DB_RO_PASSWORD:?set in .env}
     command: --default-storage-engine=innodb --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     volumes:
       - kimai-db-data:/var/lib/mysql
-      # First init only, in order: 00 Kimai data, 01 staff, 02 export view, 03 dashboard read-only user.
-      # 00/01 are local dumps (gitignored); without them Kimai starts empty.
+      # Optional seed dumps (00-kimai-seed.sql, 01-staff.sql), loaded only on the volume's first init.
+      # Without them Kimai starts empty; the dashboard's Kimai migrations add `staff` and the export view either way.
       - ./kimai-db/init:/docker-entrypoint-initdb.d:ro
-      - ./dashboard/src/db/sql:/kimai-sql:ro
+    # Every start, not just first init: create the dashboard's SELECT-only user or reset its password from .env.
+    # Inline (no script file) so the server needs only this file and .env. Retries until root can log in.
+    post_start:
+      - command:
+          - sh
+          - -c
+          - |
+            q() { printf '%s' "$$1" | sed -e 's/\\/\\\\/g' -e "s/'/''/g"; }
+            u=$$(q "$$DASHBOARD_RO_USER"); p=$$(q "$$DASHBOARD_RO_PASSWORD")
+            sql="CREATE USER IF NOT EXISTS '$$u'@'%' IDENTIFIED BY '$$p'; ALTER USER '$$u'@'%' IDENTIFIED BY '$$p'; GRANT SELECT ON \`$$MYSQL_DATABASE\`.* TO '$$u'@'%';"
+            i=0
+            until MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql -uroot -e "$$sql" 2>/dev/null; do
+              i=$$((i + 1))
+              if [ "$$i" -ge 90 ]; then echo "kimai-db: could not set up $$DASHBOARD_RO_USER" >&2; exit 1; fi
+              sleep 2
+            done
+            echo "kimai-db: $$DASHBOARD_RO_USER ready"
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin -uroot -p$$MYSQL_ROOT_PASSWORD ping -h 127.0.0.1 --silent"]
       interval: 10s
@@ -55,8 +71,17 @@ services:
     # So on every start, once Kimai answers, set admin's password from KIMAI_ADMIN_PASSWORD (login: admin).
     post_start:
       - user: www-data
-        command: ["sh", "-c", "until curl -sf -o /dev/null http://127.0.0.1:8001; do sleep 2; done; /opt/kimai/bin/console kimai:user:password admin \"$$ADMINPASS\""]
-    # The image's own HEALTHCHECK (curl http://127.0.0.1:8001) applies; Kimai runs kimai:install before Apache starts.
+        command: ["sh", "-c", "until c=$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8001) && [ \"$$c\" -ge 200 ] && [ \"$$c\" -lt 500 ]; do sleep 2; done; /opt/kimai/bin/console kimai:user:password admin \"$$ADMINPASS\""]
+    # Replaces the image's `curl -f http://127.0.0.1:8001`: Kimai answers 400 to hosts outside TRUSTED_HOSTS, so with a
+    # domain-only list that check never passes. Any status below 500 means Apache and PHP are up.
+    # Kimai runs kimai:install (and migrates a seeded dump) before Apache starts, so a first boot can take minutes.
+    healthcheck:
+      test: ["CMD-SHELL", "c=$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8001) && [ \"$$c\" -ge 200 ] && [ \"$$c\" -lt 500 ]"]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+      start_period: 600s
+      start_interval: 5s
     networks:
       kimai:
       proxy:
@@ -116,6 +141,7 @@ services:
       KIMAI_DB_MIGRATE_PASSWORD: ${KIMAI_DB_PASSWORD}
       RUN_KIMAI_MIGRATIONS: "true"
       RUN_SEEDS: ${RUN_SEEDS:-false}
+      REALTIME_POLL_MS: ${REALTIME_POLL_MS:-5000}
       DEFAULT_TEMP_PASSWORD: ${DEFAULT_TEMP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-noreply@example.com}
       USESEND_API_KEY: ${USESEND_API_KEY:-}

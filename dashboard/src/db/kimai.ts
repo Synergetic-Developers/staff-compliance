@@ -88,6 +88,20 @@ export async function fetchSecondsBetween(from: string, to: string): Promise<Map
   return new Map(rows.map((r) => [r.userId, Number(r.seconds) || 0]));
 }
 
+/**
+ * Cheap change marker for the timesheet table. It moves on insert, edit, delete and when a
+ * running timer stops, so the realtime poller can tell when to nudge the browsers.
+ */
+export async function fetchTimesheetFingerprint(): Promise<string> {
+  const [row] = await db("kimai2_timesheet").select<Record<string, unknown>[]>(
+    db.raw("count(*) as n"),
+    db.raw("max(id) as maxId"),
+    db.raw("max(modified_at) as modifiedAt"),
+    db.raw("coalesce(sum(duration), 0) as seconds"),
+  );
+  return [row.n, row.maxId, row.modifiedAt, row.seconds].join("|");
+}
+
 /** Seconds of work logged per user per day (keyed "YYYY-MM-DD") between two dates, `to` inclusive. */
 export async function fetchDailySeconds(
   from: string,
