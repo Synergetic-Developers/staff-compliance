@@ -2,19 +2,20 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { Alert, AuthField, AuthShell, BackToLogin, Spinner } from "@/components/auth/auth-ui";
 import { LoadingState } from "@/components/shared/LoadingState";
 import { authClient } from "@/lib/auth-client";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/schemas/auth";
 
 function ResetPasswordForm() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
-  const [done, setDone] = useState(false);
   const [tokenRejected, setTokenRejected] = useState(false);
 
   const { register, handleSubmit, formState } = useForm<ResetPasswordInput>({
@@ -29,18 +30,11 @@ function ResetPasswordForm() {
         throw new Error(result.error.message ?? "Failed to reset password");
       }
     },
-    onSuccess: () => setDone(true),
+    onSuccess: () => {
+      toast.success("Password updated. Log in with your new password.");
+      router.replace("/login");
+    },
   });
-
-  if (done) {
-    return (
-      <AuthShell title="Password updated" subtitle="You can now log in with your new password.">
-        <Link href="/login" className="btn-primary">
-          Go to log in
-        </Link>
-      </AuthShell>
-    );
-  }
 
   if (!token || searchParams.get("error") || tokenRejected) {
     return (
