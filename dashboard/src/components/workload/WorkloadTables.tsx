@@ -1,15 +1,17 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 import Link from "next/link";
 import { SearchX } from "lucide-react";
 import { BarChart, UsersSmall } from "@/components/icons/figma";
 import { Pager } from "@/components/overview/Pager";
 import { PillSelect } from "@/components/overview/PillSelect";
 import { SectionTitle } from "@/components/overview/SectionTitle";
+import { DownloadButton } from "@/components/shared/DownloadButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FilterHeader } from "@/components/shared/FilterHeader";
 import { GroupHeaderRow, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
+import { usePersistedState } from "@/hooks/use-persisted-state";
 import { cn } from "@/lib/utils";
 import { GROUP_KEYS, type GroupKey, type WatchRow, type WorkloadGroup, type WorkloadResponse } from "@/lib/workload";
 
@@ -53,7 +55,7 @@ function Overloaded({ g }: { g: WorkloadGroup }) {
 }
 
 export function GroupTable({ data }: { data: WorkloadResponse }) {
-  const [key, setKey] = useState<GroupKey>("division");
+  const [key, setKey] = usePersistedState<GroupKey>("group:key", "division");
   const groups = data.groups[key];
   const withLead = key === "division";
 
@@ -148,11 +150,11 @@ const namesOf = (values: (string | null)[]) =>
   [...new Set(values.filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b)).map((v) => [v, v] as const);
 
 export function WatchTable({ data }: { data: WorkloadResponse }) {
-  const [pageSize, setPageSize] = useState(8);
-  const [page, setPage] = useState(0);
-  const [groupBy, setGroupBy] = useState<GroupBy>("none");
-  const [division, setDivision] = useState("all");
-  const [department, setDepartment] = useState("all");
+  const [pageSize, setPageSize] = usePersistedState("watch:pageSize", 8);
+  const [page, setPage] = usePersistedState("watch:page", 0);
+  const [groupBy, setGroupBy] = usePersistedState<GroupBy>("watch:groupBy", "none");
+  const [division, setDivision] = usePersistedState("watch:division", "all");
+  const [department, setDepartment] = usePersistedState("watch:department", "all");
   const { collapsed, toggle } = useCollapsedGroups();
 
   const all = data.watch;
@@ -214,6 +216,16 @@ export function WatchTable({ data }: { data: WorkloadResponse }) {
                 setGroupBy(v);
                 setPage(0);
               }}
+            />
+          )}
+          {all.length > 0 && (
+            <DownloadButton
+              filename="staff-to-watch"
+              count={rows.length}
+              build={() => ({
+                header: ["Name", "Title", "Division", "Department", `Hours this ${unit}`, `${UNIT_TITLE[unit]}s over ${data.overloadHours} hrs`, "Status"],
+                rows: rows.map((r) => [r.name, r.title, r.division, r.department, r.hours, r.periodsOver, r.status]),
+              })}
             />
           )}
         </div>

@@ -19,7 +19,6 @@ import { useOrgUnits } from "@/hooks/queries/use-org-units";
 import { usePeriodParams } from "@/hooks/use-period-params";
 import type { OverviewScope } from "@/lib/overview";
 import { periodExpectedHours } from "@/lib/period";
-import { overloadHours } from "@/lib/workload";
 
 interface OverviewPageProps {
   divisionId?: string;
@@ -98,7 +97,6 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
       key={data.scope.kind}
       staff={data.staff}
       expectedHours={periodExpectedHours(data.period)}
-      overloadHours={overloadHours(data.period)}
       showDivision={data.scope.kind !== "division"}
       showStreak={data.period.mode === "week"}
     />

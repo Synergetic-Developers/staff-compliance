@@ -1,19 +1,21 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowUp, SearchX } from "lucide-react";
 import { ChevronsUpDownSm } from "@/components/icons/figma";
 import { Pager } from "@/components/overview/Pager";
 import { PillSelect } from "@/components/overview/PillSelect";
+import { DownloadButton } from "@/components/shared/DownloadButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FilterHeader } from "@/components/shared/FilterHeader";
 import { GroupHeaderRow, GroupHours, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
 import { averageCompliance, type StaffRow } from "@/lib/overview";
+import { usePersistedState } from "@/hooks/use-persisted-state";
 import { cn } from "@/lib/utils";
 
-type Tab = "all" | "compliant" | "non-compliant" | "overloaded";
+type Tab = "all" | "compliant" | "non-compliant";
 type GroupBy = "none" | "division" | "department";
 type SortKey = "name" | "division" | "department" | "compliance" | "hours" | "weeks";
 interface Sort {
@@ -48,27 +50,24 @@ interface StaffTableProps {
   staff: StaffRow[];
   /** What one person is expected to log in the selected day, week or month. */
   expectedHours: number;
-  /** Logging at least this many hours in the period counts as overloaded (the Workload page's rule). */
-  overloadHours: number;
   showDivision: boolean;
   /** The weeks-non-compliant column only makes sense when a whole week is selected. */
   showStreak: boolean;
 }
 
-export function StaffTable({ staff, expectedHours, overloadHours, showDivision, showStreak }: StaffTableProps) {
-  const [tab, setTab] = useState<Tab>("all");
-  const [search, setSearch] = useState("");
-  const [groupBy, setGroupBy] = useState<GroupBy>("none");
-  const [explicitSort, setSort] = useState<Sort | null>(null);
-  const [pageSize, setPageSize] = useState(8);
-  const [page, setPage] = useState(0);
-  const [department, setDepartment] = useState("all"); // a departmentId, or "all"
-  const [division, setDivision] = useState("all"); // a divisionId, or "all"
+export function StaffTable({ staff, expectedHours, showDivision, showStreak }: StaffTableProps) {
+  const [tab, setTab] = usePersistedState<Tab>("staff:tab", "all");
+  const [search, setSearch] = usePersistedState("staff:search", "");
+  const [groupBy, setGroupBy] = usePersistedState<GroupBy>("staff:groupBy", "none");
+  const [explicitSort, setSort] = usePersistedState<Sort | null>("staff:explicitSort", null);
+  const [pageSize, setPageSize] = usePersistedState("staff:pageSize", 8);
+  const [page, setPage] = usePersistedState("staff:page", 0);
+  const [department, setDepartment] = usePersistedState("staff:department", "all"); // a departmentId, or "all"
+  const [division, setDivision] = usePersistedState("staff:division", "all"); // a divisionId, or "all"
   const { collapsed, toggle } = useCollapsedGroups();
   const query = useSearchParams().toString();
 
   const compliantCount = staff.filter((s) => s.compliant).length;
-  const overloaded = (s: StaffRow) => s.hours >= overloadHours;
   const departments = [
     ...new Map(staff.flatMap((s) => (s.departmentId ? [[s.departmentId, s.departmentName ?? ""] as const] : []))),
   ].sort((a, b) => a[1].localeCompare(b[1]));
@@ -79,30 +78,17 @@ export function StaffTable({ staff, expectedHours, overloadHours, showDivision, 
     { id: "all", label: "All", count: staff.length },
     { id: "compliant", label: "Compliant", count: compliantCount },
     { id: "non-compliant", label: "Non-compliant", count: staff.length - compliantCount },
-    { id: "overloaded", label: "Overloaded", count: staff.filter(overloaded).length },
   ];
 
-  // Non-compliant defaults to longest streak first (when streaks are shown), overloaded to most hours first; everything else to A–Z.
+  // Non-compliant defaults to longest streak first (when streaks are shown); everything else to A–Z.
   const showWeeks = showStreak && tab === "non-compliant";
-  const sort: Sort =
-    explicitSort ??
-    (showWeeks
-      ? { key: "weeks", dir: -1 }
-      : tab === "overloaded"
-        ? { key: "hours", dir: -1 }
-        : { key: "name", dir: 1 });
+  const sort: Sort = explicitSort ?? (showWeeks ? { key: "weeks", dir: -1 } : { key: "name", dir: 1 });
   const columns = 4 + (showDivision ? 1 : 0) + (showWeeks ? 1 : 0);
 
   const term = search.trim().toLowerCase();
   const rows = staff
     .filter((s) =>
-      tab === "all"
-        ? true
-        : tab === "compliant"
-          ? s.compliant
-          : tab === "overloaded"
-            ? overloaded(s)
-            : !s.compliant,
+      tab === "all" ? true : tab === "compliant" ? s.compliant : !s.compliant,
     )
     .filter((s) => division === "all" || s.divisionId === division)
     .filter((s) => department === "all" || s.departmentId === department)
@@ -193,27 +179,7 @@ export function StaffTable({ staff, expectedHours, overloadHours, showDivision, 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-        <div className="flex items-center gap-1">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={tab === t.id}
-              onClick={() => {
-                setTab(t.id);
-                setPage(0);
-              }}
-              className={cn(
-                "flex h-[30px] items-center gap-1.5 rounded-full px-3.5 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                tab === t.id ? "bg-field text-ink" : "text-body hover:bg-field/60",
-              )}
-            >
-              <span className="font-medium">{t.label}</span>
-              <span className="text-ink-muted">{t.count}</span>
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-3">
+        <div className="min-w-[160px] max-w-[240px] flex-1">
           <input
             type="search"
             aria-label="Search staff"
@@ -223,7 +189,19 @@ export function StaffTable({ staff, expectedHours, overloadHours, showDivision, 
               setSearch(e.target.value);
               setPage(0);
             }}
-            className="h-[30px] w-[240px] max-w-full border-b border-[var(--color-line-input)] bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
+            className="h-[30px] w-full border-b border-[var(--color-line-input)] bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
+          />
+        </div>
+        <div className="flex items-center gap-3">
+          <PillSelect
+            label="Show"
+            value={tab}
+            options={tabs.map((t) => ({ value: t.id, label: `${t.label} (${t.count})` }))}
+            align="start"
+            onChange={(v) => {
+              setTab(v);
+              setPage(0);
+            }}
           />
           <PillSelect
             label="Group by"
@@ -233,6 +211,32 @@ export function StaffTable({ staff, expectedHours, overloadHours, showDivision, 
               setGroupBy(v);
               setPage(0);
             }}
+          />
+          <DownloadButton
+            filename="staff"
+            count={rows.length}
+            build={() => ({
+              header: [
+                "Name",
+                "Title",
+                ...(showDivision ? ["Division"] : []),
+                "Department",
+                "Compliance %",
+                "Hours logged",
+                "Expected hours",
+                ...(showWeeks ? ["Weeks non-compliant"] : []),
+              ],
+              rows: rows.map((s) => [
+                s.name,
+                s.title,
+                ...(showDivision ? [s.divisionName] : []),
+                s.departmentName,
+                s.compliance,
+                s.hours,
+                expectedHours,
+                ...(showWeeks ? [s.nonCompliantWeeks] : []),
+              ]),
+            })}
           />
         </div>
       </div>

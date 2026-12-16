@@ -1,15 +1,17 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SearchX } from "lucide-react";
 import { SortArrows } from "@/components/icons/figma";
 import { Pager } from "@/components/overview/Pager";
 import { PillSelect } from "@/components/overview/PillSelect";
+import { DownloadButton } from "@/components/shared/DownloadButton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { GroupHeaderRow, GroupHours, useCollapsedGroups } from "@/components/shared/GroupHeaderRow";
 import type { ProjectPerson } from "@/lib/project-detail";
+import { usePersistedState } from "@/hooks/use-persisted-state";
 import { cn } from "@/lib/utils";
 
 type Tab = "all" | "billable" | "non-billable";
@@ -41,12 +43,12 @@ interface ProjectStaffTableProps {
 }
 
 export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
-  const [tab, setTab] = useState<Tab>("all");
-  const [search, setSearch] = useState("");
-  const [groupBy, setGroupBy] = useState<GroupBy>("none");
-  const [dir, setDir] = useState<1 | -1>(-1); // hours logged, biggest first
-  const [pageSize, setPageSize] = useState(8);
-  const [page, setPage] = useState(0);
+  const [tab, setTab] = usePersistedState<Tab>("people:tab", "all");
+  const [search, setSearch] = usePersistedState("people:search", "");
+  const [groupBy, setGroupBy] = usePersistedState<GroupBy>("people:groupBy", "none");
+  const [dir, setDir] = usePersistedState<1 | -1>("people:dir", -1); // hours logged, biggest first
+  const [pageSize, setPageSize] = usePersistedState("people:pageSize", 8);
+  const [page, setPage] = usePersistedState("people:page", 0);
   const { collapsed, toggle } = useCollapsedGroups();
   const periodQuery = useSearchParams().toString(); // keeps the selected period on the staff page
 
@@ -82,27 +84,7 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-        <div className="flex items-center gap-1">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={tab === t.id}
-              onClick={() => {
-                setTab(t.id);
-                reset();
-              }}
-              className={cn(
-                "flex h-[30px] items-center gap-1.5 rounded-full px-3.5 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                tab === t.id ? "bg-field text-ink" : "text-body hover:bg-field/60",
-              )}
-            >
-              <span className="font-medium">{t.label}</span>
-              <span className="text-ink-muted">{t.count}</span>
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-3">
+        <div className="min-w-[160px] max-w-[240px] flex-1">
           <input
             type="search"
             aria-label="Search people"
@@ -112,7 +94,19 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
               setSearch(e.target.value);
               reset();
             }}
-            className="h-[30px] w-[240px] max-w-full border-b border-[var(--color-line-input)] bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
+            className="h-[30px] w-full border-b border-[var(--color-line-input)] bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
+          />
+        </div>
+        <div className="flex items-center gap-3">
+          <PillSelect
+            label="Show"
+            value={tab}
+            options={tabs.map((t) => ({ value: t.id, label: `${t.label} (${t.count})` }))}
+            align="start"
+            onChange={(v) => {
+              setTab(v);
+              reset();
+            }}
           />
           <PillSelect
             label="Group by"
@@ -122,6 +116,14 @@ export function ProjectStaffTable({ people }: ProjectStaffTableProps) {
               setGroupBy(v);
               reset();
             }}
+          />
+          <DownloadButton
+            filename="project-staff"
+            count={rows.length}
+            build={() => ({
+              header: ["Name", "Title", "Department", "Hours logged", "Billable hours", "Share of project %"],
+              rows: rows.map((p) => [p.name, p.title, p.departmentName, p.hours, p.billableHours, p.share]),
+            })}
           />
         </div>
       </div>
