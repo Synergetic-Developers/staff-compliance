@@ -9,6 +9,7 @@ import { queryKeys } from "@/api/query-keys";
 import {
   createAdminUser,
   removeUserSessions,
+  setAdminUserPassword,
   toggleForcePasswordReset,
   updateAdminUser,
   type AdminUserItem,
@@ -68,6 +69,12 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
   const [divisionIds, setDivisionIds] = useState<string[]>(user?.divisions.map((d) => d.id) ?? []);
   const [departmentIds, setDepartmentIds] = useState<string[]>(user?.departments.map((d) => d.id) ?? []);
   const [confirming, setConfirming] = useState(false);
+  const [newPassword, setNewPassword] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const closePassword = () => {
+    setNewPassword(null);
+    setCurrentPassword("");
+  };
 
   const mutation = useMutation({
     mutationFn: (fn: () => Promise<unknown>) => fn(),
@@ -237,6 +244,52 @@ export function UserPanel({ user, divisions, departments, isSelf, onClose }: Use
               >
                 {mustReset ? "Reset required" : "Force password reset"}
               </button>
+              {(newPassword === null ? (
+                  <button type="button" onClick={() => setNewPassword("")} className={cn(PILL, "bg-field hover:bg-line")}>
+                    Change password
+                  </button>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {isSelf && (
+                      <input
+                        type="password"
+                        autoComplete="current-password"
+                        aria-label="Current password"
+                        placeholder="Current password"
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        className="h-8 rounded-full bg-field px-3 text-[13px]"
+                      />
+                    )}
+                    <input
+                      type={isSelf ? "password" : "text"}
+                      autoComplete={isSelf ? "new-password" : "off"}
+                      aria-label="New password"
+                      placeholder="New password (8+ characters)"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="h-8 rounded-full bg-field px-3 text-[13px]"
+                    />
+                    <button
+                      type="button"
+                      disabled={newPassword.length < 8 || (isSelf && !currentPassword) || busy}
+                      className="btn-primary w-auto !py-1.5 !text-[14px]"
+                      onClick={() =>
+                        write(
+                          () => setAdminUserPassword(user.id, newPassword, isSelf ? currentPassword : undefined),
+                          isSelf ? "Password changed" : "Password changed. They must set a new one at next sign-in",
+                          closePassword,
+                        )
+                      }
+                    >
+                      {busy && <LoaderCircle className="size-3.5 animate-spin" />}
+                      Save
+                    </button>
+                    <button type="button" className="btn-secondary w-auto !py-1.5 !text-[14px]" onClick={closePassword}>
+                      Cancel
+                    </button>
+                  </div>
+                ))}
               <button
                 type="button"
                 disabled={isSelf || busy}
