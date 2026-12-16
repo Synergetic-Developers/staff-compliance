@@ -6,6 +6,7 @@ import { ApiError } from "@/api/client";
 import { Building, Layers, UsersLarge, UsersSmall } from "@/components/icons/figma";
 import { ComplianceSummary } from "@/components/overview/ComplianceSummary";
 import { DepartmentChart } from "@/components/overview/DepartmentChart";
+import { DivisionProjects } from "@/components/overview/DivisionProjects";
 import { SectionTitle } from "@/components/overview/SectionTitle";
 import { StaffTable } from "@/components/overview/StaffTable";
 import { type Crumb } from "@/components/shared/Breadcrumb";
@@ -125,10 +126,13 @@ export function OverviewPage({ divisionId, departmentId }: OverviewPageProps) {
               />
               {data.departments.length > 0 && <DepartmentChart departments={data.departments} />}
             </div>
-            <section className="space-y-[13px]">
-              <SectionTitle icon={UsersSmall}>Staff</SectionTitle>
-              {table}
-            </section>
+            <div className="space-y-[38px]">
+              <section className="space-y-[13px]">
+                <SectionTitle icon={UsersSmall}>Staff</SectionTitle>
+                {table}
+              </section>
+              <DivisionProjects divisionId={data.scope.id} />
+            </div>
           </div>
         )}
 

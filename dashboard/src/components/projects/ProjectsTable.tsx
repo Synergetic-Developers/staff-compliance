@@ -38,9 +38,11 @@ function Amount({ value, unit }: { value: number; unit: string }) {
 
 interface ProjectsTableProps {
   projects: ProjectRow[];
+  /** Off on a division page, where every project's lead would be that division. */
+  showLead?: boolean;
 }
 
-export function ProjectsTable({ projects }: ProjectsTableProps) {
+export function ProjectsTable({ projects, showLead = true }: ProjectsTableProps) {
   const [tab, setTab] = useState<Tab>("all");
   const [search, setSearch] = useState("");
   const [groupBy, setGroupBy] = useState<GroupBy>("none");
@@ -62,7 +64,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
   const query = search.trim().toLowerCase();
   const rows = projects
     .filter((p) => (tab === "all" ? true : tab === "billable" ? isBillable(p) : !isBillable(p)))
-    .filter((p) => !query || [p.name, p.lead].some((v) => v?.toLowerCase().includes(query)))
+    .filter((p) => !query || [p.name, showLead ? p.lead : null].some((v) => v?.toLowerCase().includes(query)))
     .sort(
       (a, b) =>
         (groupBy === "none" ? 0 : leadOf(a).localeCompare(leadOf(b))) ||
@@ -110,15 +112,17 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
             }}
             className="h-[30px] w-[240px] max-w-full border-b border-[var(--color-line-input)] bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted focus:border-ink"
           />
-          <PillSelect
-            label="Group by"
-            value={groupBy}
-            options={GROUP_OPTIONS}
-            onChange={(v) => {
-              setGroupBy(v);
-              reset();
-            }}
-          />
+          {showLead && (
+            <PillSelect
+              label="Group by"
+              value={groupBy}
+              options={GROUP_OPTIONS}
+              onChange={(v) => {
+                setGroupBy(v);
+                reset();
+              }}
+            />
+          )}
         </div>
       </div>
 
@@ -198,7 +202,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                       <Link href={href(p)} className="block outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                         <p className="truncate text-sm font-medium text-ink">{p.name}</p>
                       </Link>
-                      <p className="truncate text-[13px] font-light text-ink-muted">Lead: {leadOf(p)}</p>
+                      {showLead && <p className="truncate text-[13px] font-light text-ink-muted">Lead: {leadOf(p)}</p>}
                     </td>
                     <td className="whitespace-nowrap">
                       <Amount value={p.hours} unit="hrs" />

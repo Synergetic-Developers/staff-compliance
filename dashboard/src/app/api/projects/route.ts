@@ -9,7 +9,7 @@ import { periodQueryShape, requestPeriod } from "@/lib/period-query";
 import { buildProjects, buildSummary, type ProjectsResponse } from "@/lib/projects";
 import { hasAnyRole } from "@/lib/roles";
 
-const querySchema = z.object(periodQueryShape);
+const querySchema = z.object({ ...periodQueryShape, divisionId: z.string().max(150).optional() });
 
 export async function GET(request: Request) {
   const { session, error } = await requireSession();
@@ -38,6 +38,15 @@ export async function GET(request: Request) {
   }
 
   const org = await fetchOrgUnits();
+  // A division page asks for that division's projects only.
+  const { divisionId } = parsed.data;
+  if (divisionId) {
+    const division = org.divisions.find((d) => d.id === divisionId);
+    if (!division) return NextResponse.json({ message: "Division not found" }, { status: 404 });
+    if (!seesAll && !ownDivisions.has(division.id)) {
+      return NextResponse.json({ message: "Forbidden" }, { status: 403 });
+    }
+  }
   const [people, { usage, projectCount }] = await Promise.all([
     fetchKimaiStaff(),
     fetchProjectUsage(period.from, period.to),
@@ -50,7 +59,7 @@ export async function GET(request: Request) {
       seesAll ||
       (division !== null && ownDivisions.has(division.id)) ||
       (department !== null && ownDepartments.has(department.id));
-    if (visible) divisionOf.set(person.id, division?.name ?? null);
+    if (visible && (!divisionId || division?.id === divisionId)) divisionOf.set(person.id, division?.name ?? null);
   }
 
   // Only people the viewer may see count towards any figure on the page.
