@@ -17,7 +17,7 @@ export function Stat({ icon, label, value, unit, sub }: StatProps) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2.5 px-4 pb-[22px] pt-5 md:px-6">
       <div className="flex items-center gap-2">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-chip text-[#2b2b28]">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-chip text-ink">
           {icon}
         </span>
         <p className="text-sm font-medium leading-[normal] text-ink">{label}</p>

@@ -27,7 +27,7 @@ const isBillable = (p: ProjectRow) => p.billableHours > 0;
 
 /** Pins a scrolling table's first column on phones; cells take their row's background so rows slide under it. */
 export const STICKY_FIRST =
-  "[&_tr>:first-child]:sticky [&_tr>:first-child]:left-0 [&_tr>:first-child]:z-[1] [&_tr>:first-child]:bg-inherit";
+  "relative [&_tr>:first-child]:sticky [&_tr>:first-child]:left-0 [&_tr>:first-child]:z-[1] [&_tr>:first-child]:bg-inherit";
 
 const HEAD = "px-0 text-left text-[14px] font-medium text-white";
 
